@@ -31,15 +31,15 @@ sign-in email saying MemoriesIQ rather than VoiceIQ)
 
 | | |
 |---|---|
-| API | `https://voiceiq-api-fv2se2zeza-uc.a.run.app` — image `api:v16`, real mode, revision `voiceiq-api-00019-gts` (2026-10-04; read back with `gcloud run services describe` after the apply). Adds memory editing: the `summary_language` setting, `title` and `transcript` on `PATCH /recordings/{id}`, `POST /recordings/{id}/title`, and the seven-day edit window. Still carries two-surface sessions, the name-after-code sign-in, and the ingestion delete-race fix, which has been in every image since `v13`. **Does not carry** the sign-in email rename (`2dcd715`), so that email still says VoiceIQ until the next image. |
-| Web app | `https://app.memoriesiq.nativemindsai.com` — the Flutter web build on an Azure Static Web App, deployed by hand with the SWA CLI (see [`app/README.md`](../app/README.md)). Rebuilt and redeployed 2026-10-04 with the memory-editing controls, after `api:v16` was live |
+| API | `https://voiceiq-api-fv2se2zeza-uc.a.run.app` — image `api:v17`, real mode, revision `voiceiq-api-00020-2w4` (2026-12-06; read back with `gcloud run services describe` after the apply). Adds recall history: `/recalls` (list, open, delete), `conversation_id` on `POST /chat` and on `/live`, spoken turns kept from the live transcript, and deleted memories taken back out of history. Also carries the sign-in email rename (`2dcd715`), memory editing from `v16`, two-surface sessions, the name-after-code sign-in, and the ingestion delete-race fix. Recall history is **tested in mock mode only**: the Firestore `ArrayUnion`/`Increment` append and the projected list have not been exercised against the real database |
+| Web app | `https://app.memoriesiq.nativemindsai.com` — the Flutter web build on an Azure Static Web App, deployed by hand with the SWA CLI (see [`app/README.md`](../app/README.md)). Rebuilt and redeployed 2026-12-06 with the Recalls page, after `api:v17` was live |
 | Marketing site | `https://memoriesiq.nativemindsai.com` — Azure Static Web App, also deployed by hand (see [`site/README.md`](../site/README.md)). The privacy policy is at `/privacy.html` |
 | Admin console | `https://memoriesiq-admin.web.app` — allowlisted Google sign-in, Firebase Hosting |
 | GCP / Firebase | project `voiceiq-505205`, region `us-central1` |
 | Android package | `com.memoriesiq.app` (registered in Firebase; the old `com.example.voiceiq` app still exists and can be deleted once a build is confirmed) |
-| Branch | `tier-limits-and-deletion` — 21 commits ahead of `main`, no pull request open. `main` is still at `f107e5a` (2026-08-18), so everything from the tier limits onward is deployed but unmerged |
+| Branch | `tier-limits-and-deletion` — 23 commits ahead of `main`, no pull request open. `main` is still at `f107e5a` (2026-08-18), so everything from the tier limits onward is deployed but unmerged |
 | CI | **red on `main`** — the last run was `f107e5a` (2026-08-18) and its backend job failed. CI triggers on pushes to `main` and on pull requests only, so it has **never run** on the 21 commits since. `deploy` is still gated on `DEPLOY_ENABLED` and has never run |
-| Tests | Run locally 2026-10-04: 417 backend, 174 app, `flutter analyze` clean, `tsc --noEmit` clean. `ruff check app tests` reports **2 findings**, both in `tests/test_otp_mock_code.py` (`I001` import order, `E501` line length) — enough to fail the CI lint gate |
+| Tests | Run locally 2026-12-06: 447 backend, 192 app, `flutter analyze` clean. `ruff check app tests` still reports the same **2 findings**, both in `tests/test_otp_mock_code.py` (`I001` import order, `E501` line length) — enough to fail the CI lint gate |
 
 > **Before running Terraform in a fresh clone:** `infra/secrets.auto.tfvars` is **gitignored** and
 > must be recreated — it holds `billing_account` and `admin_emails`. Without it `apply` prompts for
