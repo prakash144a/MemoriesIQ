@@ -20,7 +20,11 @@ import '../../widgets/immersive_chrome.dart';
 /// thinking / speaking, with the model's own words underneath so a mis-heard
 /// question is visible rather than merely disappointing.
 class VoiceModeScreen extends ConsumerStatefulWidget {
-  const VoiceModeScreen({super.key});
+  const VoiceModeScreen({super.key, this.conversationId});
+
+  /// The recall conversation this call belongs to, so what is said is kept in
+  /// history under it.
+  final String? conversationId;
 
   @override
   ConsumerState<VoiceModeScreen> createState() => _VoiceModeScreenState();
@@ -37,6 +41,7 @@ class _VoiceModeScreenState extends ConsumerState<VoiceModeScreen> {
       // A call opened while Recall is scoped to one journal stays scoped to it,
       // exactly as a typed question would.
       journalId: ref.read(recallScopeProvider),
+      conversationId: widget.conversationId,
     );
     _voice.addListener(_onVoice);
     _voice.start();

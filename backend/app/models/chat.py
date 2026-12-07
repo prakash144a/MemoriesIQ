@@ -6,6 +6,12 @@ from pydantic import BaseModel, Field
 
 from app.models.recording import RecordingSource
 
+# What a client may send as a conversation id. The app makes one up when a
+# conversation starts, so that typed and spoken turns can be filed under the same
+# conversation without a round trip to ask the server for a name. It is only
+# ever used as a document id under the caller's own `users/{uid}`.
+CONVERSATION_ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
+
 
 class ChatRequest(BaseModel):
     question: str
@@ -20,6 +26,12 @@ class ChatRequest(BaseModel):
     #   ""    -> the user explicitly asked across everything; do not infer
     #   "abc" -> that journal, and only that journal
     journal_id: str | None = None
+    # Which conversation this question belongs to, so recall history can keep
+    # the exchange under it. The app makes the id up when a conversation starts;
+    # a client that sends none has each question kept as a conversation of its
+    # own. Nothing about answering depends on it — every question is still
+    # answered alone.
+    conversation_id: str | None = Field(default=None, pattern=CONVERSATION_ID_PATTERN)
 
 
 class Citation(BaseModel):
@@ -40,3 +52,7 @@ class ChatResponse(BaseModel):
     # and an answer narrowed without saying so is an answer that looks wrong.
     journal_id: str = ""
     journal_name: str = ""
+    # The conversation the exchange was kept under. Usually the one sent; a new
+    # one when none was sent or the one sent was full, which is why the client
+    # carries on under whatever comes back.
+    conversation_id: str = ""

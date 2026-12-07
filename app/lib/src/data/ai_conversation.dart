@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 import 'models.dart';
@@ -10,11 +12,27 @@ class AiMessage {
     this.citations = const [],
     this.journalId = '',
     this.journalName = '',
+    this.spoken = false,
   ]);
+
+  /// A turn read back out of recall history.
+  factory AiMessage.fromJson(Map<String, dynamic> j) => AiMessage(
+        asText(j['text']),
+        asText(j['role']) == 'user',
+        (j['citations'] as List? ?? const [])
+            .map((c) => Citation.fromJson((c as Map).cast<String, dynamic>()))
+            .toList(),
+        asText(j['journal_id']),
+        asText(j['journal_name']),
+        j['spoken'] == true,
+      );
 
   final String text;
   final bool fromUser;
   final List<Citation> citations;
+
+  /// Said aloud in voice mode rather than typed, so the text is a transcript.
+  final bool spoken;
 
   /// Set when the answer was drawn from a single journal — which may have been
   /// inferred from the question rather than chosen with the picker. An answer
@@ -23,6 +41,33 @@ class AiMessage {
   final String journalName;
 
   bool get isScoped => !fromUser && journalId.isNotEmpty;
+}
+
+/// A past conversation opened from recall history: its row, and its turns.
+class RecallConversation {
+  const RecallConversation({required this.summary, required this.messages});
+
+  final RecallSummary summary;
+  final List<AiMessage> messages;
+
+  factory RecallConversation.fromJson(Map<String, dynamic> j) => RecallConversation(
+        summary: RecallSummary.fromJson(j),
+        messages: (j['messages'] as List? ?? const [])
+            .map((m) => AiMessage.fromJson((m as Map).cast<String, dynamic>()))
+            .toList(),
+      );
+}
+
+/// A name for a new conversation.
+///
+/// Made up here rather than asked of the server, so the first typed question
+/// and a voice call opened before any question has been asked can both be filed
+/// under the same conversation without a round trip to agree on what to call
+/// it. Random enough that two of one person's conversations never collide; it
+/// is only ever unique within their own account.
+String newConversationId() {
+  final random = Random.secure();
+  return List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
 
 /// Asks one question and returns its answer. In the app this is
@@ -46,9 +91,15 @@ typedef Ask = Future<ChatAnswer> Function(String question, {String? journalId});
 /// Spoken conversations are a different thing and keep their socket; see
 /// `LiveVoiceSession`.
 class AiConversation extends ChangeNotifier {
-  AiConversation(this._ask);
+  AiConversation(this._ask, {String? conversationId})
+      : conversationId = conversationId ?? newConversationId();
 
   final Ask _ask;
+
+  /// Which conversation in recall history these turns are kept under. The
+  /// caller's [Ask] sends it with each question. Not final: the server answers
+  /// with the id it actually used, and that is the one to carry on under.
+  String conversationId;
 
   final List<AiMessage> messages = [];
 
@@ -74,6 +125,7 @@ class AiConversation extends ChangeNotifier {
     _changed();
     try {
       final answer = await _ask(question, journalId: journalId);
+      if (answer.conversationId.isNotEmpty) conversationId = answer.conversationId;
       messages.add(AiMessage(
         answer.answer,
         false,
@@ -90,6 +142,15 @@ class AiConversation extends ChangeNotifier {
       _pending--;
       _changed();
     }
+  }
+
+  /// Replace the turns with ones read from history — a past conversation being
+  /// opened, or this one being caught up after a voice call added to it.
+  void load(List<AiMessage> turns) {
+    messages
+      ..clear()
+      ..addAll(turns);
+    _changed();
   }
 
   void _changed() {

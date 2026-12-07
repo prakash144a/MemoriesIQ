@@ -20,8 +20,18 @@ import 'voice_mode_screen.dart';
 /// screen the same route filling the area beside the rail. Its contents keep to
 /// a readable column either way, so a conversation on a monitor is not a line
 /// of text running the width of the window.
+///
+/// Every conversation is kept in recall history. Opened with no arguments this
+/// starts a new one; given a [conversationId] it opens that past conversation,
+/// which can be read and carried on exactly as if it had never been closed.
 class RecallScreen extends ConsumerStatefulWidget {
-  const RecallScreen({super.key});
+  const RecallScreen({super.key, this.conversationId, this.title});
+
+  /// A past conversation to open, from recall history. Null starts a new one.
+  final String? conversationId;
+
+  /// That conversation's title, shown while its turns load.
+  final String? title;
 
   /// The widest the conversation grows.
   static const double maxWidth = 760;
@@ -36,16 +46,79 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
   final _inputFocus = FocusNode();
   final _scroll = ScrollController();
 
+  /// A past conversation's turns are on their way, or could not be fetched.
+  bool _loading = false;
+  bool _loadFailed = false;
+
   @override
   void initState() {
     super.initState();
     // Read at ask time, not captured now: the client is rebuilt when the
     // account changes, and a conversation must not go on using the old one.
     _ai = AiConversation(
-      (question, {journalId}) =>
-          ref.read(apiClientProvider).chat(question, journalId: journalId),
+      (question, {journalId}) async {
+        final answer = await ref.read(apiClientProvider).chat(
+              question,
+              journalId: journalId,
+              conversationId: _ai.conversationId,
+            );
+        // The history list behind this screen now has a new or newer row. An
+        // answer can outlive the screen, and `ref` does not.
+        if (mounted) ref.invalidate(recallsProvider);
+        return answer;
+      },
+      conversationId: widget.conversationId,
     );
     _ai.addListener(_onUpdate);
+    if (widget.conversationId != null) _load();
+  }
+
+  /// Fetch a past conversation's turns.
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
+    try {
+      final past = await ref.read(apiClientProvider).getRecall(_ai.conversationId);
+      if (!mounted) return;
+      _loading = false;
+      _ai.load(past.messages);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadFailed = true;
+      });
+    }
+  }
+
+  /// Pick up what a voice call added. Spoken turns are written to history by
+  /// the server, so after a call the thread here is behind it.
+  Future<void> _catchUp() async {
+    if (_ai.thinking) return;
+    try {
+      final kept = await ref.read(apiClientProvider).getRecall(_ai.conversationId);
+      if (!mounted || _ai.thinking) return;
+      if (kept.messages.length > _ai.messages.length) _ai.load(kept.messages);
+      ref.invalidate(recallsProvider);
+    } catch (_) {
+      // Nothing was said, so there is nothing to catch up on — or the server
+      // could not be reached, and the thread is simply left as it was.
+    }
+  }
+
+  /// Something has been kept on the server that deleting would remove.
+  bool get _kept => widget.conversationId != null || _ai.messages.any((m) => !m.fromUser);
+
+  Future<void> _delete() async {
+    final gone = await deleteRecallConversation(
+      context,
+      ref,
+      _ai.conversationId,
+      title: widget.title ?? '',
+    );
+    if (gone && mounted) Navigator.of(context).maybePop();
   }
 
   @override
@@ -100,13 +173,17 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
     _ai.send(lastQuestion.text, journalId: '');
   }
 
-  void _openVoiceMode() {
+  Future<void> _openVoiceMode() async {
     FocusScope.of(context).unfocus();
     // Over the whole window, rail and all: a spoken conversation is the one
     // thing here that wants the room to itself.
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(builder: (_) => const VoiceModeScreen(), fullscreenDialog: true),
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) => VoiceModeScreen(conversationId: _ai.conversationId),
+        fullscreenDialog: true,
+      ),
     );
+    if (mounted) await _catchUp();
   }
 
   /// What the scope chip says.
@@ -146,9 +223,24 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
                       icon: const Icon(Icons.close, color: Colors.white70),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                    const Text('Recall',
-                        style: TextStyle(
-                            color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                    Expanded(
+                      child: Text(
+                        (widget.title ?? '').isEmpty ? 'Recall' : widget.title!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    // Only once there is something kept to delete: a new
+                    // conversation nobody has asked anything in is not in
+                    // history yet.
+                    if (_kept)
+                      IconButton(
+                        tooltip: 'Delete conversation',
+                        icon: const Icon(Icons.delete_outline, color: Colors.white70),
+                        onPressed: _delete,
+                      ),
                   ],
                 ),
                 Padding(
@@ -160,7 +252,11 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
                       Text(
                         _ai.thinking
                             ? 'Recalling…'
-                            : (messages.isEmpty ? 'Ask about your past' : 'Tap the mic to talk'),
+                            : _loading
+                                ? 'Opening…'
+                                : (messages.isEmpty
+                                    ? 'Ask about your past'
+                                    : 'Tap the mic to talk'),
                         style: const TextStyle(
                             color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600),
                       ),
@@ -168,7 +264,13 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
                   ),
                 ),
                 Expanded(
-                  child: messages.isEmpty
+                  child: _loading
+                      ? const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70),
+                        )
+                      : _loadFailed
+                          ? _LoadFailed(onRetry: _load)
+                          : messages.isEmpty
                       ? const _RecallHint()
                       : ListView.builder(
                           controller: _scroll,
@@ -196,6 +298,79 @@ class _RecallScreenState extends ConsumerState<RecallScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Ask, then erase one conversation from recall history. True once it is gone.
+///
+/// Lighter than deleting a memory, because it is a lesser thing: the memories
+/// the conversation drew on are all still there, and the same question can be
+/// asked again. Shared by the history list and the conversation itself.
+Future<bool> deleteRecallConversation(
+  BuildContext context,
+  WidgetRef ref,
+  String conversationId, {
+  String title = '',
+}) async {
+  final scheme = Theme.of(context).colorScheme;
+  final what = title.isEmpty ? 'This conversation' : '“$title”';
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Delete this conversation?'),
+      content: Text(
+        '$what will be removed from your recall history. Your memories are not '
+        'affected. This cannot be undone.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Keep it'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return false;
+  try {
+    await ref.read(apiClientProvider).deleteRecall(conversationId);
+    ref.invalidate(recallsProvider);
+    return true;
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not delete that conversation: $e')));
+    }
+    return false;
+  }
+}
+
+/// A past conversation that could not be fetched.
+class _LoadFailed extends StatelessWidget {
+  const _LoadFailed({required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Could not open this conversation.',
+            style: TextStyle(color: Colors.white54, fontSize: 13),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
       ),
     );
   }

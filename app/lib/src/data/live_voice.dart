@@ -68,13 +68,17 @@ const int _feedThresholdFrames = _voiceSampleRate ~/ 5;
 const int _signedOutElsewhere = 4403;
 
 class LiveVoiceSession extends ChangeNotifier {
-  LiveVoiceSession(this._tokenFetch, {this.journalId});
+  LiveVoiceSession(this._tokenFetch, {this.journalId, this.conversationId});
 
   final Future<String?> Function() _tokenFetch;
 
   /// Scopes every recall in this conversation to one journal, as the Recall
   /// screen's picker does for typed questions.
   final String? journalId;
+
+  /// The conversation in recall history that what is said here is kept under —
+  /// the one the Recall screen has open, so spoken and typed turns sit together.
+  final String? conversationId;
 
   final AudioRecorder _recorder = AudioRecorder();
   final PcmPlayer _speaker = PcmPlayer();
@@ -147,6 +151,7 @@ class LiveVoiceSession extends ChangeNotifier {
       channel.sink.add(jsonEncode({
         'type': 'audio_start',
         if (journalId != null) 'journal_id': journalId,
+        if (conversationId != null) 'conversation_id': conversationId,
       }));
     } catch (_) {
       _fail('Could not reach the server.');

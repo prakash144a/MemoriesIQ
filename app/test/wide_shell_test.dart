@@ -96,7 +96,7 @@ void main() {
       await pumpShell(tester, desktop);
 
       // The rail: the places that are behind the menu on a phone.
-      for (final place in ['Home', 'Timeline', 'Journals', 'Milestones', 'Insights', 'Settings']) {
+      for (final place in ['Home', 'Recalls', 'Timeline', 'Journals', 'Milestones', 'Insights', 'Settings']) {
         expect(find.text(place), findsOneWidget, reason: place);
       }
       expect(find.text('More'), findsNothing, reason: 'it is called Settings now');

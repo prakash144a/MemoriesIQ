@@ -9,6 +9,7 @@ import '../account/profile_screen.dart';
 import '../feedback/feedback_screen.dart';
 import '../journals/journals_screen.dart';
 import '../onboarding/onboarding_screen.dart';
+import '../recall/recalls_screen.dart';
 import '../settings/settings_screen.dart';
 import 'calendar_page.dart';
 import 'entities_screen.dart';
@@ -79,6 +80,11 @@ class AppMenuDrawer extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: Insets.sm),
                 children: [
+                  _MenuTile(
+                    icon: Icons.forum_outlined,
+                    label: 'Recalls',
+                    onTap: () => go(const RecallsScreen()),
+                  ),
                   _MenuTile(
                     icon: Icons.calendar_month_outlined,
                     label: 'Timeline & Calendar',

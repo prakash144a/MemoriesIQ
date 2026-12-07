@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../core/config.dart';
 import '../core/device_identity.dart';
 import '../core/session_store.dart';
+import 'ai_conversation.dart';
 import 'models.dart';
 
 /// Supplies a bearer token (a Firebase ID token in production), or null.
@@ -431,10 +432,15 @@ class ApiClient {
 
   /// Ask a question. [journalId] is three-state, as on the server: null lets the
   /// question name its own journal, `''` forces every memory, an id scopes.
+  ///
+  /// [conversationId] files the exchange under that conversation in recall
+  /// history. Without one the server still keeps it, as a conversation of its
+  /// own.
   Future<ChatAnswer> chat(
     String question, {
     String? answerLanguage,
     String? journalId,
+    String? conversationId,
   }) async {
     final r = await _client.post(_u('/chat'),
         headers: await _headers(),
@@ -442,9 +448,43 @@ class ApiClient {
           'question': question,
           if (answerLanguage != null) 'answer_language': answerLanguage,
           if (journalId != null) 'journal_id': journalId,
+          if (conversationId != null) 'conversation_id': conversationId,
         }));
     if (r.statusCode != 200) _fail(r);
     return ChatAnswer.fromJson(jsonDecode(r.body) as Map<String, dynamic>);
+  }
+
+  // -- recall history ----------------------------------------------------
+
+  /// Past conversations, most recently active first.
+  ///
+  /// [days] is how far back to look, by when a conversation was last added to;
+  /// zero is all of them. [query] matches the title only — the server never
+  /// searches the turns.
+  Future<List<RecallSummary>> listRecalls({int days = 30, String query = ''}) async {
+    final r = await _client.get(
+      _u('/recalls', {'days': days, if (query.isNotEmpty) 'q': query}),
+      headers: await _headers(),
+    );
+    if (r.statusCode != 200) _fail(r);
+    return (jsonDecode(r.body) as List)
+        .map((e) => RecallSummary.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// One past conversation, with its turns.
+  Future<RecallConversation> getRecall(String id) async {
+    final r = await _client.get(_u('/recalls/$id'), headers: await _headers());
+    if (r.statusCode != 200) _fail(r);
+    return RecallConversation.fromJson(jsonDecode(r.body) as Map<String, dynamic>);
+  }
+
+  /// Erase a conversation. The memories it drew on are untouched.
+  Future<void> deleteRecall(String id) async {
+    final r = await _client.delete(_u('/recalls/$id'), headers: await _headers());
+    // 404 is success, as it is for a memory: it is gone, which is what was
+    // asked for.
+    if (r.statusCode != 204 && r.statusCode != 404) _fail(r);
   }
 
   Future<Insight> insight(String range, {DateTime? from, DateTime? to}) async {

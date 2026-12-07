@@ -27,6 +27,7 @@ from app.models.recording import (
     RecordingStatus,
     TextMemoryCreate,
 )
+from app.pipeline.recall_history import forget_recording
 from app.services.firestore import get_repository
 from app.services.gemini import get_gemini
 from app.services.stats import month_resets_on
@@ -447,8 +448,9 @@ def delete_recording(
 
     The app promises the user that nothing survives this and that we cannot get
     it back, so the deletion has to be as total as that sentence claims: the
-    metadata, the chunks the search index is built from, the audio object, and
-    the derived caches that copied the memory's words out of it. The order below
+    metadata, the chunks the search index is built from, the audio object, the
+    derived caches that copied the memory's words out of it, and every saved
+    recall answer that quoted it. The order below
     is deliberate — see the comments — and each step is independent, so one
     failing never leaves an earlier one un-done.
     """
@@ -461,6 +463,7 @@ def delete_recording(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recording not found")
     _uncount_recording_quietly(repo, user.uid, rec)
     _purge_derived_quietly(repo, user.uid, recording_id)
+    _forget_in_recalls_quietly(user.uid, recording_id)
     if rec.audio_path:
         _delete_audio_quietly(rec.audio_path)
 
@@ -515,6 +518,23 @@ def _purge_derived_quietly(repo, uid: str, recording_id: str) -> None:
     except Exception:  # pragma: no cover - real-path failure
         log.exception(
             "failed to purge derived caches for uid %s after deleting %s", uid, recording_id
+        )
+
+
+def _forget_in_recalls_quietly(uid: str, recording_id: str) -> None:
+    """Take this memory back out of recall history.
+
+    A saved answer paraphrases the memories it drew on and carries a snippet of
+    each, so history is one more copy of the words this delete promised to
+    remove. Logged as loudly as the caches above, and for the same reason.
+    """
+    try:
+        forget_recording(uid, recording_id)
+    except Exception:  # pragma: no cover - real-path failure
+        log.exception(
+            "failed to remove deleted recording %s from recall history for uid %s",
+            recording_id,
+            uid,
         )
 
 

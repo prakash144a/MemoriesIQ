@@ -118,12 +118,14 @@ Future<void> deleteMemory(BuildContext context, WidgetRef ref, Recording rec) as
                   'Its transcript and summary',
                   'Everything the AI found in it',
                   'Its place in your timeline, journals and insights',
+                  'Any recall answers that quoted it',
                 ]
               : const [
                   'The words you wrote',
                   'Its summary',
                   'Everything the AI found in it',
                   'Its place in your timeline, journals and insights',
+                  'Any recall answers that quoted it',
                 ]),
           const SizedBox(height: Insets.md),
           Text(

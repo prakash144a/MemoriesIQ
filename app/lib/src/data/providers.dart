@@ -203,6 +203,9 @@ class RecordingsNotifier extends AsyncNotifier<List<Recording>> {
     // directly, so they have already changed.)
     ref.invalidate(onThisDayProvider);
     ref.invalidate(insightProvider);
+    // A saved answer that quoted this memory has been taken out of history, and
+    // a conversation about nothing else has gone with it.
+    ref.invalidate(recallsProvider);
   }
 }
 
@@ -271,6 +274,17 @@ final journalsProvider = AsyncNotifierProvider<JournalsNotifier, List<Journal>>(
 /// may name its own journal; `''` means the user explicitly asked across
 /// everything; an id scopes to it.
 final recallScopeProvider = StateProvider<String?>((ref) => null, name: 'recallScope');
+
+/// What the recall history list is showing: how many days back (zero for all
+/// time), and the text its titles must contain.
+typedef RecallFilter = ({int days, String query});
+
+/// Past recall conversations, per filter. Invalidate the whole family whenever
+/// a conversation is added to or deleted — every filter's list is then stale.
+final recallsProvider =
+    FutureProvider.family<List<RecallSummary>, RecallFilter>((ref, filter) async {
+  return ref.watch(apiClientProvider).listRecalls(days: filter.days, query: filter.query);
+}, name: 'recalls');
 
 /// The signed-in user's profile. Empty (`hasProfile: false`) until they verify
 /// an email — which is also what makes the app offer signup again after a

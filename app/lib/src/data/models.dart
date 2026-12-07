@@ -391,11 +391,17 @@ class ChatAnswer {
   final String journalId;
   final String journalName;
 
+  /// The conversation this exchange was kept under in recall history. Usually
+  /// the one that was sent; a new one when the one sent was full, which is why
+  /// the conversation carries on under whatever comes back.
+  final String conversationId;
+
   ChatAnswer({
     required this.answer,
     required this.citations,
     this.journalId = '',
     this.journalName = '',
+    this.conversationId = '',
   });
 
   bool get isScoped => journalId.isNotEmpty;
@@ -407,6 +413,33 @@ class ChatAnswer {
             .toList(),
         journalId: asText(j['journal_id']),
         journalName: asText(j['journal_name']),
+        conversationId: asText(j['conversation_id']),
+      );
+}
+
+/// One past conversation with the memory AI, as the history list shows it: a
+/// title and when it was last added to. The turns are fetched when it is opened.
+class RecallSummary {
+  final String id;
+
+  /// The conversation's first question. This is the only thing the history
+  /// search looks at.
+  final String title;
+  final DateTime updatedAt;
+  final int messageCount;
+
+  const RecallSummary({
+    required this.id,
+    required this.title,
+    required this.updatedAt,
+    this.messageCount = 0,
+  });
+
+  factory RecallSummary.fromJson(Map<String, dynamic> j) => RecallSummary(
+        id: asText(j['id']),
+        title: asText(j['title']),
+        updatedAt: DateTime.tryParse(asText(j['updated_at']))?.toLocal() ?? DateTime.now(),
+        messageCount: asInt(j['message_count']),
       );
 }
 

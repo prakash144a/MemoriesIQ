@@ -25,6 +25,7 @@ from app.api.routers import (
     live,
     memories,
     mock_storage,
+    recalls,
     recordings,
     uploads,
 )
@@ -104,6 +105,7 @@ def create_app() -> FastAPI:
     app.include_router(recordings.router, dependencies=signed_in)
     app.include_router(journals.router, dependencies=signed_in)
     app.include_router(chat.router, dependencies=signed_in)
+    app.include_router(recalls.router, dependencies=signed_in)
     app.include_router(insights.router, dependencies=signed_in)
     app.include_router(memories.router, dependencies=signed_in)
     app.include_router(settings_router.router, dependencies=signed_in)

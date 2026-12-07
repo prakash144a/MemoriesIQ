@@ -6,6 +6,7 @@ from app.core.activity import track_activity
 from app.core.security import CurrentUser, get_current_user
 from app.models.chat import ChatRequest, ChatResponse
 from app.pipeline.rag import answer_question
+from app.pipeline.recall_history import record_exchange_quietly
 
 router = APIRouter(prefix="/chat", tags=["chat"], dependencies=[Depends(track_activity)])
 
@@ -15,5 +16,20 @@ def ask(
     body: ChatRequest,
     user: CurrentUser = Depends(get_current_user),
 ) -> ChatResponse:
-    """Ask anything about your past memories (text RAG). Voice uses the /live WebSocket."""
-    return answer_question(user.uid, body)
+    """Ask anything about your past memories (text RAG). Voice uses the /live WebSocket.
+
+    The exchange is kept in recall history under the conversation it belongs to
+    (see `/recalls`). That happens after the answer exists and cannot fail the
+    request: someone who asked a question gets the answer either way.
+    """
+    resp = answer_question(user.uid, body)
+    resp.conversation_id = record_exchange_quietly(
+        user.uid,
+        body.conversation_id,
+        body.question,
+        resp.answer,
+        resp.citations,
+        journal_id=resp.journal_id,
+        journal_name=resp.journal_name,
+    )
+    return resp

@@ -159,6 +159,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                     ),
                   _countLine(journals?.length, 'journal', 'journals'),
                   'Every transcript, summary, person, place and tag',
+                  'Your recall conversations',
                   'Your insights, settings and problem reports',
                   if (profile.email.isNotEmpty) 'The link between this account and your email',
                 ],

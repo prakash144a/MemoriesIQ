@@ -27,6 +27,7 @@ from app.models.feedback import Feedback
 from app.models.insight import Insight
 from app.models.journal import Journal
 from app.models.memory import MemoryFeed
+from app.models.recall import RecallConversation, RecallMessage, RecallSummary
 from app.models.recording import Chunk, Recording, RecordingStatus
 from app.models.user import (
     SURFACES,
@@ -70,6 +71,8 @@ class Repository:
         self._feeds: dict[str, dict[str, MemoryFeed]] = {}
         # uid -> {feedback_id -> Feedback}
         self._feedback: dict[str, dict[str, Feedback]] = {}
+        # uid -> {conversation_id -> RecallConversation}
+        self._recalls: dict[str, dict[str, RecallConversation]] = {}
         # uid -> profile
         self._profiles: dict[str, UserProfile] = {}
         # normalized email -> uid
@@ -356,6 +359,59 @@ class Repository:
         with self._lock:
             self._feeds.pop(uid, None)
             self._insights.pop(uid, None)
+
+    # -- recall history ----------------------------------------------------
+    def get_recall(self, uid: str, conversation_id: str) -> RecallConversation | None:
+        # A copy, as Firestore would hand back: a caller editing what it read
+        # must not be editing what is stored.
+        with self._lock:
+            found = self._recalls.get(uid, {}).get(conversation_id)
+            return found.model_copy(deep=True) if found else None
+
+    def list_recalls(self, uid: str) -> list[RecallSummary]:
+        """Every conversation's summary, in no particular order — no turns."""
+        with self._lock:
+            return [c.summary() for c in self._recalls.get(uid, {}).values()]
+
+    def list_recall_conversations(self, uid: str) -> list[RecallConversation]:
+        """Every conversation in full. For the one job that has to read the
+        turns of all of them: taking a deleted memory back out."""
+        with self._lock:
+            return [c.model_copy(deep=True) for c in self._recalls.get(uid, {}).values()]
+
+    def append_recall(
+        self,
+        uid: str,
+        conversation_id: str,
+        messages: list[RecallMessage],
+        title: str | None,
+        now: datetime,
+    ) -> None:
+        """Add turns to a conversation, creating it if it is not there.
+
+        `title` is passed only when the caller found no such conversation, and
+        names the one this creates.
+        """
+        with self._lock:
+            owned = self._recalls.setdefault(uid, {})
+            conversation = owned.get(conversation_id)
+            if conversation is None:
+                conversation = RecallConversation(
+                    id=conversation_id, title=title or "", created_at=now, updated_at=now
+                )
+                owned[conversation_id] = conversation
+            conversation.messages.extend(messages)
+            conversation.message_count = len(conversation.messages)
+            conversation.updated_at = now
+
+    def save_recall(self, uid: str, conversation: RecallConversation) -> None:
+        """Write a conversation whole, replacing its turns."""
+        with self._lock:
+            self._recalls.setdefault(uid, {})[conversation.id] = conversation.model_copy(deep=True)
+
+    def delete_recall(self, uid: str, conversation_id: str) -> bool:
+        with self._lock:
+            return self._recalls.get(uid, {}).pop(conversation_id, None) is not None
 
     # ==================================================================
     # Admin plane
@@ -644,6 +700,7 @@ class Repository:
             self._insights.pop(uid, None)
             self._feeds.pop(uid, None)
             self._feedback.pop(uid, None)
+            self._recalls.pop(uid, None)
             self._users.pop(uid, None)
             profile = self._profiles.pop(uid, None)
             if profile and profile.email:
@@ -870,6 +927,9 @@ class FirestoreRepository:
 
     def _journals(self, uid: str):
         return self._user_doc(uid).collection("journals")
+
+    def _recalls(self, uid: str):
+        return self._user_doc(uid).collection("recalls")
 
     def _chunks_doc(self, uid: str, recording_id: str):
         return self._recordings(uid).document(recording_id).collection("chunks").document(
@@ -1134,6 +1194,71 @@ class FirestoreRepository:
         for name in ("feeds", "insights"):
             for snap in self._user_doc(uid).collection(name).stream():
                 snap.reference.delete()
+
+    # -- recall history ----------------------------------------------------
+    def get_recall(  # pragma: no cover - real path
+        self, uid: str, conversation_id: str
+    ) -> RecallConversation | None:
+        snap = self._recalls(uid).document(conversation_id).get()
+        if not snap.exists:
+            return None
+        return RecallConversation(**{**(snap.to_dict() or {}), "id": snap.id})
+
+    def list_recalls(self, uid: str) -> list[RecallSummary]:  # pragma: no cover - real path
+        """See `Repository.list_recalls`. A projection, so listing does not pull
+        every turn of every conversation across the wire to show their titles."""
+        query = self._recalls(uid).select(list(RecallSummary.model_fields))
+        return [RecallSummary(**{**(s.to_dict() or {}), "id": s.id}) for s in query.stream()]
+
+    def list_recall_conversations(  # pragma: no cover - real path
+        self, uid: str
+    ) -> list[RecallConversation]:
+        return [
+            RecallConversation(**{**(s.to_dict() or {}), "id": s.id})
+            for s in self._recalls(uid).stream()
+        ]
+
+    def append_recall(  # pragma: no cover - real path
+        self,
+        uid: str,
+        conversation_id: str,
+        messages: list[RecallMessage],
+        title: str | None,
+        now: datetime,
+    ) -> None:
+        """See `Repository.append_recall`.
+
+        One merging write with server-side transforms rather than read, append,
+        write back: two answers landing in the same conversation at once would
+        otherwise each write the list they read, and one exchange would be lost.
+        """
+        from google.cloud import firestore
+
+        head = RecallSummary(
+            id=conversation_id, title=title or "", created_at=now, updated_at=now
+        ).model_dump(mode="json")
+        payload = {
+            "id": conversation_id,
+            "updated_at": head["updated_at"],
+            "messages": firestore.ArrayUnion([m.model_dump(mode="json") for m in messages]),
+            "message_count": firestore.Increment(len(messages)),
+        }
+        if title is not None:
+            payload["title"] = head["title"]
+            payload["created_at"] = head["created_at"]
+        self._recalls(uid).document(conversation_id).set(payload, merge=True)
+
+    def save_recall(  # pragma: no cover - real path
+        self, uid: str, conversation: RecallConversation
+    ) -> None:
+        self._recalls(uid).document(conversation.id).set(conversation.model_dump(mode="json"))
+
+    def delete_recall(self, uid: str, conversation_id: str) -> bool:  # pragma: no cover
+        doc = self._recalls(uid).document(conversation_id)
+        if not doc.get().exists:
+            return False
+        doc.delete()
+        return True
 
     # ==================================================================
     # Admin plane — top-level collections, outside `users/`.
@@ -1507,7 +1632,7 @@ class FirestoreRepository:
         for rec in self.list_recordings(uid):
             self._chunks_doc(uid, rec.id).delete()
             self._recordings(uid).document(rec.id).delete()
-        for name in ("journals", "feedback", "insights", "feeds"):
+        for name in ("journals", "feedback", "insights", "feeds", "recalls"):
             for snap in self._user_doc(uid).collection(name).stream():
                 snap.reference.delete()
         if profile and profile.email:

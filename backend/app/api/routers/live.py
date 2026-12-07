@@ -25,9 +25,10 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from app.core.config import get_settings
 from app.core.security import CurrentUser
-from app.models.chat import ChatRequest
+from app.models.chat import ChatRequest, Citation
 from app.pipeline.rag import answer_question
-from app.services.live import LiveSession, open_live_session
+from app.pipeline.recall_history import record_exchange_quietly, valid_conversation_id
+from app.services.live import LiveEvent, LiveSession, open_live_session
 
 router = APIRouter(tags=["live"])
 
@@ -86,13 +87,76 @@ class _Wire:
             await self._ws.send_bytes(pcm)
 
 
-async def _forward(session: LiveSession, wire: _Wire) -> None:
+class _SpokenTurns:
+    """Keeps a voice conversation in recall history, one exchange at a time.
+
+    It reads the same events the client is sent — what was heard, what was said
+    back, which memories were drawn on — and files them when the turn completes,
+    so a spoken recall is in the history beside the typed ones. Transcripts
+    arrive in pieces and are joined in the order they came.
+
+    Only an exchange that got an answer is kept. A question the model never
+    replied to, because it was talked over or the call ended, is not a
+    conversation anyone would look for later.
+    """
+
+    def __init__(self, uid: str, conversation_id: str | None) -> None:
+        self._uid = uid
+        self._conversation_id = conversation_id
+        self._heard = ""
+        self._spoken = ""
+        self._citations: list[dict] = []
+
+    def note(self, event: LiveEvent) -> bool:
+        """Take in one event. True when it is the one that ends an exchange."""
+        if event.kind == "input_transcript":
+            self._heard += str(event.payload.get("text", ""))
+        elif event.kind == "output_transcript":
+            self._spoken += str(event.payload.get("text", ""))
+        elif event.kind == "citations":
+            self._citations.extend(event.payload.get("citations") or [])
+        return event.kind == "turn_complete"
+
+    async def flush(self) -> None:
+        heard, spoken, cited = self._heard.strip(), self._spoken.strip(), self._citations
+        self._heard, self._spoken, self._citations = "", "", []
+        if not spoken:
+            return
+        try:
+            citations = [Citation(**c) for c in cited]
+        except Exception:
+            # The answer is worth keeping even if what it cited will not parse.
+            citations = []
+        # Off the event loop: this is a database write, and the loop it would
+        # block is the one carrying the audio.
+        kept_under = await asyncio.to_thread(
+            record_exchange_quietly,
+            self._uid,
+            self._conversation_id,
+            heard,
+            spoken,
+            citations,
+            spoken=True,
+        )
+        # Later turns of this call go under the same conversation, including
+        # one the server had to name because the client sent no id.
+        self._conversation_id = kept_under or self._conversation_id
+
+
+async def _forward(session: LiveSession, wire: _Wire, turns: _SpokenTurns) -> None:
     """Drain the bridge onto the socket until the session ends."""
-    async for event in session.events():
-        if event.kind == "audio":
-            await wire.audio(event.audio)
-        else:
+    try:
+        async for event in session.events():
+            if event.kind == "audio":
+                await wire.audio(event.audio)
+                continue
             await wire.json({"type": event.kind, **event.payload})
+            if turns.note(event):
+                await turns.flush()
+    finally:
+        # Whatever was said before the call ended, or before the socket went.
+        with contextlib.suppress(Exception):
+            await turns.flush()
 
 
 @router.websocket("/live")
@@ -160,7 +224,10 @@ async def live(
                     await stop_audio()
                 session = open_live_session(user.uid, msg.get("journal_id"))
                 await session.start()
-                pump = asyncio.create_task(_forward(session, wire))
+                # The conversation the Recall screen already has open, when
+                # voice mode was started from one: its spoken turns join it.
+                turns = _SpokenTurns(user.uid, valid_conversation_id(msg.get("conversation_id")))
+                pump = asyncio.create_task(_forward(session, wire, turns))
                 continue
 
             if kind == "audio_end":
@@ -190,6 +257,15 @@ async def live(
                     answer_language=msg.get("answer_language"),
                     journal_id=msg.get("journal_id"),
                 ),
+            )
+            resp.conversation_id = record_exchange_quietly(
+                user.uid,
+                valid_conversation_id(msg.get("conversation_id")),
+                question,
+                resp.answer,
+                resp.citations,
+                journal_id=resp.journal_id,
+                journal_name=resp.journal_name,
             )
             await wire.json(resp.model_dump(mode="json"))
     except WebSocketDisconnect:
