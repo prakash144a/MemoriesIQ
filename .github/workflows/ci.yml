@@ -32,9 +32,12 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+      # Pinned to the version the app is developed against. Floating on
+      # "stable" broke the build the day 3.47 deprecated package:flutter/material.dart.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.44.9
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
