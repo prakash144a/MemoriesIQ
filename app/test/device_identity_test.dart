@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:voiceiq/src/core/device_identity.dart';
-import 'package:voiceiq/src/data/api_client.dart';
+import 'package:memoriesiq/src/core/device_identity.dart';
+import 'package:memoriesiq/src/data/api_client.dart';
 
 /// The install id identifies one installation so the backend can tell that two
 /// accounts share a phone. It rides on the headers of requests the app already

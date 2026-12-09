@@ -24,14 +24,14 @@ from app.services.email import (
 )
 
 KEY = base64.b64encode(b"super-secret-key").decode()
-CONN = f"endpoint=https://voiceiq.communication.azure.com/;accesskey={KEY}"
+CONN = f"endpoint=https://memoriesiq.communication.azure.com/;accesskey={KEY}"
 
 
 def test_parses_a_connection_string():
     creds = parse_connection_string(CONN)
-    assert creds.endpoint == "https://voiceiq.communication.azure.com/"
+    assert creds.endpoint == "https://memoriesiq.communication.azure.com/"
     assert creds.access_key == b"super-secret-key"
-    assert creds.host == "voiceiq.communication.azure.com"
+    assert creds.host == "memoriesiq.communication.azure.com"
 
 
 def test_parsing_is_order_insensitive_and_trims_whitespace():

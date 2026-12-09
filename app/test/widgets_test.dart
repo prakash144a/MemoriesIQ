@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voiceiq/src/core/theme.dart';
-import 'package:voiceiq/src/data/models.dart';
-import 'package:voiceiq/src/widgets/hero_action_button.dart';
-import 'package:voiceiq/src/widgets/formatting.dart';
+import 'package:memoriesiq/src/core/theme.dart';
+import 'package:memoriesiq/src/data/models.dart';
+import 'package:memoriesiq/src/widgets/hero_action_button.dart';
+import 'package:memoriesiq/src/widgets/formatting.dart';
 
 void main() {
   testWidgets('HeroActionButton renders its label and fires onTap', (tester) async {

@@ -65,7 +65,7 @@ export function Stat({
 export function ErrorBox({ error }: { error: unknown }) {
   const message =
     error instanceof ApiError && error.isForbidden
-      ? "This account is not on the admin allowlist. Add its uid or verified email to VOICEIQ_ADMIN_UIDS / VOICEIQ_ADMIN_EMAILS and redeploy."
+      ? "This account is not on the admin allowlist. Add its uid or verified email to MEMORIESIQ_ADMIN_UIDS / MEMORIESIQ_ADMIN_EMAILS and redeploy."
       : error instanceof Error
         ? error.message
         : String(error);

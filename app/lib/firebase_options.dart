@@ -1,6 +1,6 @@
 // Firebase configuration for MemoriesIQ (Android + web).
 //
-// Values pulled from the apps registered on project `voiceiq-505205`:
+// Values pulled from the apps registered on project `memoriesiq-prod`:
 //   Android  com.memoriesiq.app
 //   Web      used by the admin console
 //
@@ -30,19 +30,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyASsp7--_Lu2pw2oXZuuaLJZGeUGct4leo',
-    appId: '1:126206789375:android:065a8d14780e295d62aeca',
-    messagingSenderId: '126206789375',
-    projectId: 'voiceiq-505205',
-    storageBucket: 'voiceiq-505205.firebasestorage.app',
+    apiKey: 'AIzaSyD0CgeilU7XivuZ4wwO9K67e30Uq9rnGvg',
+    appId: '1:1009761884809:android:6972ef149019925f240458',
+    messagingSenderId: '1009761884809',
+    projectId: 'memoriesiq-prod',
+    storageBucket: 'memoriesiq-prod.firebasestorage.app',
   );
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCMe7PBM8qxQc1jGZFBtte8rLOYdVZ5xnE',
-    appId: '1:126206789375:web:d54fd08d95fd694362aeca',
-    messagingSenderId: '126206789375',
-    projectId: 'voiceiq-505205',
-    authDomain: 'voiceiq-505205.firebaseapp.com',
-    storageBucket: 'voiceiq-505205.firebasestorage.app',
+    apiKey: 'AIzaSyCJ3ISTRljsvfsMsksqXMV0uXkLnlnzHdY',
+    appId: '1:1009761884809:web:c9cec924c3d671a6240458',
+    messagingSenderId: '1009761884809',
+    projectId: 'memoriesiq-prod',
+    authDomain: 'memoriesiq-prod.firebaseapp.com',
+    storageBucket: 'memoriesiq-prod.firebasestorage.app',
   );
 }

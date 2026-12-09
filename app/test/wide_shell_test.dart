@@ -5,18 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:voiceiq/src/core/draft_store.dart';
-import 'package:voiceiq/src/core/theme.dart';
-import 'package:voiceiq/src/data/ai_conversation.dart';
-import 'package:voiceiq/src/data/api_client.dart';
-import 'package:voiceiq/src/data/audio_playback.dart';
-import 'package:voiceiq/src/data/models.dart';
-import 'package:voiceiq/src/data/providers.dart';
-import 'package:voiceiq/src/features/recall/recall_screen.dart';
-import 'package:voiceiq/src/features/record/record_screen.dart';
-import 'package:voiceiq/src/features/shell/app_shell.dart';
-import 'package:voiceiq/src/features/shell/wide_settings.dart';
-import 'package:voiceiq/src/widgets/attach_placeholder.dart';
+import 'package:memoriesiq/src/core/draft_store.dart';
+import 'package:memoriesiq/src/core/theme.dart';
+import 'package:memoriesiq/src/data/ai_conversation.dart';
+import 'package:memoriesiq/src/data/api_client.dart';
+import 'package:memoriesiq/src/data/audio_playback.dart';
+import 'package:memoriesiq/src/data/models.dart';
+import 'package:memoriesiq/src/data/providers.dart';
+import 'package:memoriesiq/src/features/recall/recall_screen.dart';
+import 'package:memoriesiq/src/features/record/record_screen.dart';
+import 'package:memoriesiq/src/features/shell/app_shell.dart';
+import 'package:memoriesiq/src/features/shell/wide_settings.dart';
+import 'package:memoriesiq/src/widgets/attach_placeholder.dart';
 
 /// The app on a wide screen is a rail and a page beside it; on a phone-sized
 /// one it is exactly what it was. Same screens, same data — only the

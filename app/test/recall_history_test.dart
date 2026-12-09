@@ -5,14 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:voiceiq/src/core/theme.dart';
-import 'package:voiceiq/src/data/ai_conversation.dart';
-import 'package:voiceiq/src/data/api_client.dart';
-import 'package:voiceiq/src/data/models.dart';
-import 'package:voiceiq/src/data/providers.dart';
-import 'package:voiceiq/src/features/menu/app_menu_drawer.dart';
-import 'package:voiceiq/src/features/recall/recall_screen.dart';
-import 'package:voiceiq/src/features/recall/recalls_screen.dart';
+import 'package:memoriesiq/src/core/theme.dart';
+import 'package:memoriesiq/src/data/ai_conversation.dart';
+import 'package:memoriesiq/src/data/api_client.dart';
+import 'package:memoriesiq/src/data/models.dart';
+import 'package:memoriesiq/src/data/providers.dart';
+import 'package:memoriesiq/src/features/menu/app_menu_drawer.dart';
+import 'package:memoriesiq/src/features/recall/recall_screen.dart';
+import 'package:memoriesiq/src/features/recall/recalls_screen.dart';
 
 /// Recall history: every conversation is kept, the list opens on the last 30
 /// days, its search looks at titles, and a row opens the conversation it names.

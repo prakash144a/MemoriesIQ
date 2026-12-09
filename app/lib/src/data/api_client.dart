@@ -13,7 +13,7 @@ import 'models.dart';
 /// Supplies a bearer token (a Firebase ID token in production), or null.
 typedef TokenProvider = Future<String?> Function();
 
-/// Thin REST client for the VoiceIQ backend.
+/// Thin REST client for the MemoriesIQ backend.
 ///
 /// Auth: sends `Authorization: Bearer <token>`, where the token comes from
 /// [tokenProvider] (a live Firebase ID token, fetched fresh per request so it

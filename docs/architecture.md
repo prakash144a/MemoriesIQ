@@ -1,11 +1,8 @@
-# VoiceIQ — Architecture
-
-> The product is called **MemoriesIQ**. **VoiceIQ** is the internal name and is what this document
-> uses for the service, the `VOICEIQ_` env prefix, and every GCP resource. See the README.
+# MemoriesIQ — Architecture
 
 ## 1. Overview
 
-VoiceIQ captures life moments — spoken or typed — indexes them for semantic search, and lets the
+MemoriesIQ captures life moments — spoken or typed — indexes them for semantic search, and lets the
 user converse with an AI that recalls and reasons across those memories. Two hero actions: **Record**
 and **Talk to AI**. Plus **Home** (On This Day slideshow), **Calendar**, and **Insights**.
 
@@ -51,7 +48,7 @@ Cloud KMS (CMEK) • Secret Manager • Cloud Logging/Trace
 | `core/activity`   | Records device + last-active from request headers, throttled per day. |
 | `services/stats`  | Pure transforms on the per-user counters; shared by both repositories.|
 
-All external services are abstracted behind interfaces with a **mock mode** (`VOICEIQ_MOCK=1`) so the
+All external services are abstracted behind interfaces with a **mock mode** (`MEMORIESIQ_MOCK=1`) so the
 API and pipeline run and are testable without GCP credentials.
 
 ## 4. Data model (Firestore)
@@ -247,7 +244,7 @@ The console (`admin/`) is a static React SPA that talks only to `/admin/*` on th
 cannot read Firestore directly: the client rules deny everything outside `users/{uid}`, so a
 cross-tenant read is impossible from a browser by construction.
 
-**Authorization.** An allowlist in settings (`VOICEIQ_ADMIN_UIDS`, `VOICEIQ_ADMIN_EMAILS`), checked
+**Authorization.** An allowlist in settings (`MEMORIESIQ_ADMIN_UIDS`, `MEMORIESIQ_ADMIN_EMAILS`), checked
 by `require_admin` as a router-level dependency so no endpoint can ship unguarded. An empty
 allowlist denies everyone. Email entries require `email_verified` on the token — Firebase's
 email/password provider issues tokens for unverified addresses, so without that check an allowlisted

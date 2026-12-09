@@ -29,12 +29,12 @@ with an allowlisted uid and sign in as it:
 
 ```bash
 cd backend
-VOICEIQ_ADMIN_UIDS=root-admin uvicorn app.main:app --reload
+MEMORIESIQ_ADMIN_UIDS=root-admin uvicorn app.main:app --reload
 ```
 
 ## Getting in
 
-Two prerequisites, both one-off and both done in the Firebase console for project `voiceiq-505205`:
+Two prerequisites, both one-off and both done in the Firebase console for project `memoriesiq-prod`:
 
 1. **Register a web app.** The project currently has an Android registration only, so there is no
    web API key or app id yet. Registering one produces the four `VITE_FIREBASE_*` values.
@@ -43,7 +43,7 @@ Two prerequisites, both one-off and both done in the Firebase console for projec
    will issue a token for any address the caller types, so allowlisting an email would otherwise be
    bypassable by anyone who registers it.
 
-Then add yourself to `VOICEIQ_ADMIN_EMAILS` (or `VOICEIQ_ADMIN_UIDS`) on the Cloud Run service, via
+Then add yourself to `MEMORIESIQ_ADMIN_EMAILS` (or `MEMORIESIQ_ADMIN_UIDS`) on the Cloud Run service, via
 `admin_emails` in `infra/terraform.tfvars`. An empty allowlist denies everyone, which is the
 intended default.
 

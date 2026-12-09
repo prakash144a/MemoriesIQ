@@ -220,7 +220,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# --- VoiceIQ monorepo overrides ---
+# --- MemoriesIQ monorepo overrides ---
 # The generic Python `lib/` / `build/` ignores above must not swallow the Flutter app.
 !app/lib/
 !app/lib/**

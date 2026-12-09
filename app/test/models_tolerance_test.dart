@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voiceiq/src/data/models.dart';
+import 'package:memoriesiq/src/data/models.dart';
 
 /// Gemini is asked for strings but sometimes answers with arrays, and the
 /// backend stored that verbatim. A hard cast then threw

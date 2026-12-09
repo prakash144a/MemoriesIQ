@@ -21,7 +21,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // The backend allows this origin explicitly in production via
-    // VOICEIQ_CORS_ORIGINS; locally it defaults to "*".
+    // MEMORIESIQ_CORS_ORIGINS; locally it defaults to "*".
     strictPort: true,
   },
 });

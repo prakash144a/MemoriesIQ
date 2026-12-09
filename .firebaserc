@@ -1,12 +1,12 @@
 {
   "projects": {
-    "default": "voiceiq-505205"
+    "default": "memoriesiq-prod"
   },
   "targets": {
-    "voiceiq-505205": {
+    "memoriesiq-prod": {
       "hosting": {
         "admin": [
-          "memoriesiq-admin"
+          "memoriesiq-console"
         ]
       }
     }

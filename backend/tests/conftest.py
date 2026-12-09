@@ -5,33 +5,33 @@ import os
 import pytest
 
 # Force mock mode for the whole suite before app modules read settings.
-os.environ.setdefault("VOICEIQ_MOCK", "1")
-os.environ.pop("VOICEIQ_GCP_PROJECT", None)
+os.environ.setdefault("MEMORIESIQ_MOCK", "1")
+os.environ.pop("MEMORIESIQ_GCP_PROJECT", None)
 
-# Pin the config profile. A developer with VOICEIQ_ENV=production exported in
+# Pin the config profile. A developer with MEMORIESIQ_ENV=production exported in
 # their shell would otherwise run the suite against config/production.env — real
 # project, real Azure credential. Overwrite, don't default.
-os.environ["VOICEIQ_ENV"] = "local"
+os.environ["MEMORIESIQ_ENV"] = "local"
 
 # Settings also read the config profile, and production.env holds real Azure
 # credentials. Blank them here — with `setdefault` these would leak through and a
 # test run would email real people. Not negotiable: overwrite, don't default.
-os.environ["VOICEIQ_ACS_CONNECTION_STRING"] = ""
-os.environ["VOICEIQ_ACS_SENDER"] = ""
-os.environ["VOICEIQ_ACS_FORCE_SEND"] = "0"
+os.environ["MEMORIESIQ_ACS_CONNECTION_STRING"] = ""
+os.environ["MEMORIESIQ_ACS_SENDER"] = ""
+os.environ["MEMORIESIQ_ACS_FORCE_SEND"] = "0"
 
 # Random sign-in codes, overriding the pinned one config/local.env sets for
 # local development. A suite that knew the code in advance could not tell a
 # wrong guess from a right one — several tests below guess "000000" expecting to
 # be refused, and a pinned code could make that guess correct.
-os.environ["VOICEIQ_MOCK_OTP_CODE"] = ""
+os.environ["MEMORIESIQ_MOCK_OTP_CODE"] = ""
 
 # One allowlisted admin for the whole suite. Deliberately a uid nothing else
 # uses, so every other `auth(...)` caller is a genuine non-admin and the
 # rejection tests are testing something real.
 ADMIN_UID = "root-admin"
-os.environ["VOICEIQ_ADMIN_UIDS"] = ADMIN_UID
-os.environ["VOICEIQ_ADMIN_EMAILS"] = ""
+os.environ["MEMORIESIQ_ADMIN_UIDS"] = ADMIN_UID
+os.environ["MEMORIESIQ_ADMIN_EMAILS"] = ""
 
 
 @pytest.fixture(autouse=True)

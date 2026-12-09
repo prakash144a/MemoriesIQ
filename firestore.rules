@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// VoiceIQ Firestore rules.
+// MemoriesIQ Firestore rules.
 // Every document lives under users/{uid}/... and is readable/writable only by that user.
 // The backend uses the Admin SDK, which bypasses these rules; they protect any direct client access.
 service cloud.firestore {

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:voiceiq/src/data/api_client.dart';
+import 'package:memoriesiq/src/data/api_client.dart';
 
 /// A memory is recorded on whichever device was to hand and played back on
 /// whichever device is to hand later — and the two are often not the same one,

@@ -1,4 +1,4 @@
-# VoiceIQ infrastructure.
+# MemoriesIQ infrastructure.
 #
 # Provisions: enabled APIs, a KMS key (CMEK), the encrypted audio bucket, a Firestore database,
 # the Pub/Sub ingestion topic + subscription, Secret Manager, the backend service account with
@@ -43,24 +43,24 @@ locals {
   env_models = {
     for line in local.env_lines :
     trimspace(split("=", line)[0]) => trimspace(split("=", line)[1])
-    if length(regexall("^VOICEIQ_MODEL_[A-Z_]+=.+$", line)) > 0
+    if length(regexall("^MEMORIESIQ_MODEL_[A-Z_]+=.+$", line)) > 0
   }
 
   # The variables remain as a floor: a slot missing from the file still deploys
   # something valid rather than falling through to whatever the image defaults to.
-  model_reasoning = lookup(local.env_models, "VOICEIQ_MODEL_REASONING", var.model_reasoning)
-  model_live      = lookup(local.env_models, "VOICEIQ_MODEL_LIVE", var.model_live)
-  model_embedding = lookup(local.env_models, "VOICEIQ_MODEL_EMBEDDING", var.model_embedding)
+  model_reasoning = lookup(local.env_models, "MEMORIESIQ_MODEL_REASONING", var.model_reasoning)
+  model_live      = lookup(local.env_models, "MEMORIESIQ_MODEL_LIVE", var.model_live)
+  model_embedding = lookup(local.env_models, "MEMORIESIQ_MODEL_EMBEDDING", var.model_embedding)
 
   # The ACS connection string is `endpoint=https://...;accesskey=...` — it
   # contains "=" itself, so it must be captured whole rather than split. Marked
   # sensitive so it cannot surface in plan output or an error message.
   acs_connection_string = sensitive(trimspace(
-    try(regex("(?m)^VOICEIQ_ACS_CONNECTION_STRING=(.+)$", join("\n", local.env_lines))[0], "")
+    try(regex("(?m)^MEMORIESIQ_ACS_CONNECTION_STRING=(.+)$", join("\n", local.env_lines))[0], "")
   ))
   # The sender address is not a secret and is readable in the console anyway.
   acs_sender = trimspace(
-    try(regex("(?m)^VOICEIQ_ACS_SENDER=(.+)$", join("\n", local.env_lines))[0], "")
+    try(regex("(?m)^MEMORIESIQ_ACS_SENDER=(.+)$", join("\n", local.env_lines))[0], "")
   )
 }
 
@@ -71,15 +71,15 @@ resource "google_project_service" "enabled" {
 }
 
 # --- CMEK: key ring + key for audio-at-rest ---------------------------------
-resource "google_kms_key_ring" "voiceiq" {
-  name       = "voiceiq"
+resource "google_kms_key_ring" "memoriesiq" {
+  name       = "memoriesiq"
   location   = var.region
   depends_on = [google_project_service.enabled]
 }
 
 resource "google_kms_crypto_key" "audio" {
   name            = "audio"
-  key_ring        = google_kms_key_ring.voiceiq.id
+  key_ring        = google_kms_key_ring.memoriesiq.id
   rotation_period = "7776000s" # 90 days
   lifecycle {
     prevent_destroy = true
@@ -100,10 +100,10 @@ resource "google_kms_crypto_key_iam_member" "gcs_uses_key" {
 
 # --- Artifact Registry: backend container images ----------------------------
 resource "google_artifact_registry_repository" "api" {
-  repository_id = "voiceiq"
+  repository_id = "memoriesiq"
   location      = var.region
   format        = "DOCKER"
-  description   = "VoiceIQ backend container images."
+  description   = "MemoriesIQ backend container images."
   depends_on    = [google_project_service.enabled]
 }
 
@@ -139,12 +139,12 @@ resource "google_firestore_database" "default" {
 
 # --- Pub/Sub ingestion topic + push subscription ----------------------------
 resource "google_pubsub_topic" "ingest" {
-  name       = "voiceiq-ingest"
+  name       = "memoriesiq-ingest"
   depends_on = [google_project_service.enabled]
 }
 
 resource "google_pubsub_subscription" "ingest_worker" {
-  name  = "voiceiq-ingest-worker"
+  name  = "memoriesiq-ingest-worker"
   topic = google_pubsub_topic.ingest.id
 
   ack_deadline_seconds = 120
@@ -170,8 +170,8 @@ resource "google_pubsub_subscription" "ingest_worker" {
 
 # --- Backend service account + IAM (least privilege) ------------------------
 resource "google_service_account" "backend" {
-  account_id   = "voiceiq-backend"
-  display_name = "VoiceIQ backend (Cloud Run)"
+  account_id   = "memoriesiq-backend"
+  display_name = "MemoriesIQ backend (Cloud Run)"
 }
 
 resource "google_project_iam_member" "backend_roles" {
@@ -205,7 +205,7 @@ resource "google_service_account_iam_member" "backend_token_creator" {
 # Terraform delete that. Retire it deliberately once its contents are known to be
 # dead, rather than as a side effect of adding the secret below.
 resource "google_secret_manager_secret" "app" {
-  secret_id = "voiceiq-app"
+  secret_id = "memoriesiq-app"
   replication {
     auto {}
   }
@@ -217,7 +217,7 @@ resource "google_secret_manager_secret" "app" {
 # cannot derive from its own identity: everything else (Firestore, GCS, KMS,
 # Vertex) is reached with the service account, so nothing else needs storing.
 resource "google_secret_manager_secret" "acs_connection" {
-  secret_id = "voiceiq-acs-connection"
+  secret_id = "memoriesiq-acs-connection"
   replication {
     auto {}
   }
@@ -236,14 +236,14 @@ resource "google_secret_manager_secret_version" "acs_connection" {
   lifecycle {
     precondition {
       condition     = local.acs_connection_string != ""
-      error_message = "VOICEIQ_ACS_CONNECTION_STRING is empty. It lives in backend/config/production.env, which is gitignored — recreate it from production.env.example (see backend/README.md) before applying."
+      error_message = "MEMORIESIQ_ACS_CONNECTION_STRING is empty. It lives in backend/config/production.env, which is gitignored — recreate it from production.env.example (see backend/README.md) before applying."
     }
   }
 }
 
 # --- Cloud Run service ------------------------------------------------------
 resource "google_cloud_run_v2_service" "api" {
-  name     = "voiceiq-api"
+  name     = "memoriesiq-api"
   location = var.region
 
   template {
@@ -251,61 +251,61 @@ resource "google_cloud_run_v2_service" "api" {
     containers {
       image = var.container_image
       env {
-        name  = "VOICEIQ_MOCK"
+        name  = "MEMORIESIQ_MOCK"
         value = "0"
       }
       env {
-        name  = "VOICEIQ_GCP_PROJECT"
+        name  = "MEMORIESIQ_GCP_PROJECT"
         value = var.project_id
       }
       env {
-        name  = "VOICEIQ_GCP_REGION"
+        name  = "MEMORIESIQ_GCP_REGION"
         value = var.region
       }
       env {
-        name  = "VOICEIQ_AUDIO_BUCKET"
+        name  = "MEMORIESIQ_AUDIO_BUCKET"
         value = google_storage_bucket.audio.name
       }
       env {
-        name  = "VOICEIQ_KMS_KEY"
+        name  = "MEMORIESIQ_KMS_KEY"
         value = google_kms_crypto_key.audio.id
       }
       # Pin the Firebase project so verify_id_token validates token aud/iss
       # instead of relying on metadata auto-discovery. Same project as GCP.
       env {
-        name  = "VOICEIQ_FIREBASE_PROJECT"
+        name  = "MEMORIESIQ_FIREBASE_PROJECT"
         value = var.project_id
       }
       # Model slots, sourced from backend/.env (see the locals block at the top).
       # Every slot is wired explicitly: one left unset falls back to the image's
-      # own default, which is how VOICEIQ_MODEL_LIVE went missing.
+      # own default, which is how MEMORIESIQ_MODEL_LIVE went missing.
       env {
-        name  = "VOICEIQ_MODEL_EMBEDDING"
+        name  = "MEMORIESIQ_MODEL_EMBEDDING"
         value = local.model_embedding
       }
       env {
-        name  = "VOICEIQ_MODEL_REASONING"
+        name  = "MEMORIESIQ_MODEL_REASONING"
         value = local.model_reasoning
       }
       env {
-        name  = "VOICEIQ_MODEL_LIVE"
+        name  = "MEMORIESIQ_MODEL_LIVE"
         value = local.model_live
       }
       # Admin console access. Comma-separated; an empty value denies everyone,
       # which is the right default for a service that has just been deployed.
       # Email entries only match a token whose email is *verified*.
       env {
-        name  = "VOICEIQ_ADMIN_UIDS"
+        name  = "MEMORIESIQ_ADMIN_UIDS"
         value = var.admin_uids
       }
       env {
-        name  = "VOICEIQ_ADMIN_EMAILS"
+        name  = "MEMORIESIQ_ADMIN_EMAILS"
         value = var.admin_emails
       }
       # Browser origins allowed to call the API. The mobile app is not a browser
       # and ignores CORS entirely, so this only ever affects the web console.
       env {
-        name  = "VOICEIQ_CORS_ORIGINS"
+        name  = "MEMORIESIQ_CORS_ORIGINS"
         value = var.cors_origins
       }
       # Email (Azure Communication Services). The connection string is mounted
@@ -314,7 +314,7 @@ resource "google_cloud_run_v2_service" "api" {
       # a deploy log — only its name is. "latest" means a rotated secret reaches
       # the service on its next revision, with no Terraform change.
       env {
-        name = "VOICEIQ_ACS_CONNECTION_STRING"
+        name = "MEMORIESIQ_ACS_CONNECTION_STRING"
         value_source {
           secret_key_ref {
             secret  = google_secret_manager_secret.acs_connection.secret_id
@@ -324,7 +324,7 @@ resource "google_cloud_run_v2_service" "api" {
       }
       # The sender address is not a credential — it is on every email sent.
       env {
-        name  = "VOICEIQ_ACS_SENDER"
+        name  = "MEMORIESIQ_ACS_SENDER"
         value = local.acs_sender
       }
     }
@@ -352,7 +352,7 @@ resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
 # the billing account's admins and users (i.e. you) at each threshold below.
 resource "google_billing_budget" "monthly" {
   billing_account = var.billing_account
-  display_name    = "VoiceIQ monthly budget"
+  display_name    = "MemoriesIQ monthly budget"
 
   budget_filter {
     projects               = ["projects/${data.google_project.this.number}"]

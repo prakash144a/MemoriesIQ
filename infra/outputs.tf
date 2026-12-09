@@ -17,5 +17,5 @@ output "backend_service_account" {
 
 output "artifact_registry_repo" {
   value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.api.repository_id}"
-  description = "Docker repository path for the backend image (…/voiceiq)."
+  description = "Docker repository path for the backend image (…/memoriesiq)."
 }

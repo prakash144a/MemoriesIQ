@@ -126,7 +126,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
       String path = '';
       if (!kIsWeb) {
         final dir = await getTemporaryDirectory();
-        path = '${dir.path}/voiceiq_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        path = '${dir.path}/memoriesiq_${DateTime.now().millisecondsSinceEpoch}.m4a';
       }
       await _recorder.start(config, path: path);
       _amps.clear();

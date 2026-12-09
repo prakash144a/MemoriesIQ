@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voiceiq/src/data/models.dart';
+import 'package:memoriesiq/src/data/models.dart';
 
 void main() {
   test('Recording.fromJson parses fields and defaults', () {

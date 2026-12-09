@@ -1,4 +1,4 @@
-# VoiceIQ Backend
+# MemoriesIQ Backend
 
 FastAPI service: REST API + ingestion pipeline + RAG + Gemini Live proxy.
 
@@ -6,7 +6,7 @@ FastAPI service: REST API + ingestion pipeline + RAG + Gemini Live proxy.
 
 - **Mock mode (default)** — everything runs in-memory (Firestore, GCS, Gemini all faked). No cloud
   credentials needed. This is what tests use and what powers local development.
-- **Real mode** — set `VOICEIQ_MOCK=0` and `VOICEIQ_GCP_PROJECT`, install the `[gcp]` extra, and
+- **Real mode** — set `MEMORIESIQ_MOCK=0` and `MEMORIESIQ_GCP_PROJECT`, install the `[gcp]` extra, and
   provide Application Default Credentials.
 
 ## Run locally
@@ -23,7 +23,7 @@ fresh clone runs offline in mock mode with no credentials.
 
 ## Configuration
 
-Two profiles in `config/`, selected by `VOICEIQ_ENV` (unset means `local`):
+Two profiles in `config/`, selected by `MEMORIESIQ_ENV` (unset means `local`):
 
 | File | Committed? | Used for |
 |---|---|---|
@@ -35,12 +35,12 @@ Two profiles in `config/`, selected by `VOICEIQ_ENV` (unset means `local`):
 only states what differs. Run against real cloud with:
 
 ```bash
-VOICEIQ_ENV=production uvicorn app.main:app --reload
+MEMORIESIQ_ENV=production uvicorn app.main:app --reload
 ```
 
 Neither file reaches Cloud Run — the Dockerfile copies only `pyproject.toml` and
 `app/`. Production is configured by the env vars Terraform sets on the service,
-and Terraform reads the `VOICEIQ_MODEL_*` lines out of `config/production.env`,
+and Terraform reads the `MEMORIESIQ_MODEL_*` lines out of `config/production.env`,
 so the model written there is the model production runs after `terraform apply`.
 Never use a `-latest` model alias: Vertex publishes none, and the call fails
 outright. `tests/test_model_config_consistency.py` enforces all of this.

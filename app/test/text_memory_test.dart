@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:voiceiq/src/core/draft_store.dart';
-import 'package:voiceiq/src/core/theme.dart';
-import 'package:voiceiq/src/data/api_client.dart';
-import 'package:voiceiq/src/data/providers.dart';
-import 'package:voiceiq/src/features/record/record_screen.dart';
+import 'package:memoriesiq/src/core/draft_store.dart';
+import 'package:memoriesiq/src/core/theme.dart';
+import 'package:memoriesiq/src/data/api_client.dart';
+import 'package:memoriesiq/src/data/providers.dart';
+import 'package:memoriesiq/src/features/record/record_screen.dart';
 
 /// Writing a memory is the screen's default way in: it must reach the text
 /// endpoint directly, never the upload path, and must respect the tier's cap.

@@ -41,8 +41,8 @@ year — a redesign needs a new URL or returning visitors keep the old one.
 ## Pricing and the store badges
 
 The two plans in `#pricing` are not marketing invention — they are the entitlements the backend
-actually enforces, in `backend/app/core/entitlements.py` and the `VOICEIQ_TEXT_MAX_CHARS_*` /
-`VOICEIQ_JOURNALS_MAX_*` settings. **If those numbers move, move them here too**; a pricing table
+actually enforces, in `backend/app/core/entitlements.py` and the `MEMORIESIQ_TEXT_MAX_CHARS_*` /
+`MEMORIESIQ_JOURNALS_MAX_*` settings. **If those numbers move, move them here too**; a pricing table
 that disagrees with the server is the one piece of copy on this site that can lose a chargeback.
 Anything premium does *not* do yet carries a **Soon** chip instead of a tick, and must keep it
 until it ships. A blank cell means no — it is left genuinely empty rather than crossed out, with

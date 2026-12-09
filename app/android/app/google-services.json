@@ -1,32 +1,13 @@
 {
   "project_info": {
-    "project_number": "126206789375",
-    "project_id": "voiceiq-505205",
-    "storage_bucket": "voiceiq-505205.firebasestorage.app"
+    "project_number": "1009761884809",
+    "project_id": "memoriesiq-prod",
+    "storage_bucket": "memoriesiq-prod.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:126206789375:android:7f6767a62e8fe1de62aeca",
-        "android_client_info": {
-          "package_name": "com.example.voiceiq"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyASsp7--_Lu2pw2oXZuuaLJZGeUGct4leo"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:126206789375:android:065a8d14780e295d62aeca",
+        "mobilesdk_app_id": "1:1009761884809:android:6972ef149019925f240458",
         "android_client_info": {
           "package_name": "com.memoriesiq.app"
         }
@@ -34,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyASsp7--_Lu2pw2oXZuuaLJZGeUGct4leo"
+          "current_key": "AIzaSyD0CgeilU7XivuZ4wwO9K67e30Uq9rnGvg"
         }
       ],
       "services": {

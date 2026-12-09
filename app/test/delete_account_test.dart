@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:voiceiq/src/core/theme.dart';
-import 'package:voiceiq/src/data/api_client.dart';
-import 'package:voiceiq/src/data/providers.dart';
-import 'package:voiceiq/src/features/account/delete_account_screen.dart';
+import 'package:memoriesiq/src/core/theme.dart';
+import 'package:memoriesiq/src/data/api_client.dart';
+import 'package:memoriesiq/src/data/providers.dart';
+import 'package:memoriesiq/src/features/account/delete_account_screen.dart';
 
 /// Closing the account.
 ///

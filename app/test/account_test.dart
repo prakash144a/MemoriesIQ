@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voiceiq/src/data/models.dart';
-import 'package:voiceiq/src/widgets/initials_avatar.dart';
+import 'package:memoriesiq/src/data/models.dart';
+import 'package:memoriesiq/src/widgets/initials_avatar.dart';
 
 void main() {
   group('initials', () {

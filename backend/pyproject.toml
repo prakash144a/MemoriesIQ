@@ -1,7 +1,7 @@
 [project]
-name = "voiceiq-backend"
+name = "memoriesiq-backend"
 version = "0.1.0"
-description = "VoiceIQ backend: API, ingestion, RAG, and Gemini Live proxy."
+description = "MemoriesIQ backend: API, ingestion, RAG, and Gemini Live proxy."
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",

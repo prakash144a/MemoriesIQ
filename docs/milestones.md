@@ -1,4 +1,4 @@
-# MemoriesIQ / VoiceIQ — Milestones & Progress
+# MemoriesIQ — Milestones & Progress
 
 A living tracker for every phase and major work item. Update the status boxes as work lands.
 Aligns with the phased delivery in [architecture.md §8](./architecture.md).
@@ -8,7 +8,7 @@ seven days after it is saved, and its title and summary have a language setting 
 on backend `api:v16` and in the web build; the app running in a browser, with one account open on a
 phone and a browser at once, came just before it. All of it sits on the `tier-limits-and-deletion`
 branch, **21 commits ahead of `main` and not merged**. One commit is **not yet deployed**: the
-sign-in email saying MemoriesIQ rather than VoiceIQ)
+sign-in email saying MemoriesIQ rather than MemoriesIQ)
 
 ## Status legend
 
@@ -31,12 +31,12 @@ sign-in email saying MemoriesIQ rather than VoiceIQ)
 
 | | |
 |---|---|
-| API | `https://voiceiq-api-fv2se2zeza-uc.a.run.app` — image `api:v17`, real mode, revision `voiceiq-api-00020-2w4` (2026-12-06; read back with `gcloud run services describe` after the apply). Adds recall history: `/recalls` (list, open, delete), `conversation_id` on `POST /chat` and on `/live`, spoken turns kept from the live transcript, and deleted memories taken back out of history. Also carries the sign-in email rename (`2dcd715`), memory editing from `v16`, two-surface sessions, the name-after-code sign-in, and the ingestion delete-race fix. Recall history is **tested in mock mode only**: the Firestore `ArrayUnion`/`Increment` append and the projected list have not been exercised against the real database |
-| Web app | `https://app.memoriesiq.nativemindsai.com` — the Flutter web build on an Azure Static Web App, deployed by hand with the SWA CLI (see [`app/README.md`](../app/README.md)). Rebuilt and redeployed 2026-12-06 with the Recalls page, after `api:v17` was live |
+| API | `https://memoriesiq-api-lvrq3c6y5q-uc.a.run.app` — image `api:v18`, real mode, revision `memoriesiq-api-00001-kk6` (2026-12-08). Same code as `v17` (recall history, memory editing, two-surface sessions, the name-after-code sign-in) with every internal name, env var and resource renamed to MemoriesIQ. Recall history is **tested in mock mode only**: the Firestore `ArrayUnion`/`Increment` append and the projected list have not been exercised against the real database |
+| Web app | `https://app.memoriesiq.nativemindsai.com` — the Flutter web build on an Azure Static Web App, deployed by hand with the SWA CLI (see [`app/README.md`](../app/README.md)). Rebuilt for `api:v18` on 2026-12-08 |
 | Marketing site | `https://memoriesiq.nativemindsai.com` — Azure Static Web App, also deployed by hand (see [`site/README.md`](../site/README.md)). The privacy policy is at `/privacy.html` |
-| Admin console | `https://memoriesiq-admin.web.app` — allowlisted Google sign-in, Firebase Hosting |
-| GCP / Firebase | project `voiceiq-505205`, region `us-central1` |
-| Android package | `com.memoriesiq.app` (registered in Firebase; the old `com.example.voiceiq` app still exists and can be deleted once a build is confirmed) |
+| Admin console | `https://memoriesiq-console.web.app` — allowlisted Google sign-in, Firebase Hosting |
+| GCP / Firebase | project `memoriesiq-prod`, region `us-central1`. Firestore, Auth users and audio were copied in on 2026-12-08 with uids unchanged |
+| Android package | `com.memoriesiq.app` (registered in Firebase) |
 | Branch | `tier-limits-and-deletion` — 23 commits ahead of `main`, no pull request open. `main` is still at `f107e5a` (2026-08-18), so everything from the tier limits onward is deployed but unmerged |
 | CI | **red on `main`** — the last run was `f107e5a` (2026-08-18) and its backend job failed. CI triggers on pushes to `main` and on pull requests only, so it has **never run** on the 21 commits since. `deploy` is still gated on `DEPLOY_ENABLED` and has never run |
 | Tests | Run locally 2026-12-06: 447 backend, 192 app, `flutter analyze` clean. `ruff check app tests` still reports the same **2 findings**, both in `tests/test_otp_mock_code.py` (`I001` import order, `E501` line length) — enough to fail the CI lint gate |
@@ -46,14 +46,14 @@ sign-in email saying MemoriesIQ rather than VoiceIQ)
 > the billing account and the admin allowlist is empty, which locks everyone out of `/admin` by
 > design. See [`infra/README.md`](../infra/README.md).
 
-> **Backend configuration is two profiles**, in `backend/config/`, selected by `VOICEIQ_ENV`
+> **Backend configuration is two profiles**, in `backend/config/`, selected by `MEMORIESIQ_ENV`
 > (unset = `local`). `local.env` is committed, secret-free, and covers local dev, the emulator and
 > the test suite; `production.env` is **gitignored** — it holds the ACS connection string and the
 > repo is public — with `production.env.example` committed in its place. `local.env` always loads
 > first and the profile layers on top, so `production.env` states only what differs.
 >
 > **Which model production runs:** `backend/config/production.env`. Terraform parses
-> `VOICEIQ_MODEL_*` out of it and sets those as Cloud Run env vars, so the file a developer edits is
+> `MEMORIESIQ_MODEL_*` out of it and sets those as Cloud Run env vars, so the file a developer edits is
 > the file production deploys — change a model there and `terraform apply` carries it (verified by
 > plan, 2026-08-18). A fresh clone or CI falls back to `production.env.example`, and
 > `backend/tests/test_model_config_consistency.py` (16 tests) keeps every copy — code defaults,
@@ -64,12 +64,12 @@ sign-in email saying MemoriesIQ rather than VoiceIQ)
 > `-latest` alias: none is published on Vertex.
 >
 > **Email is wired to production** (2026-08-18). Terraform reads the ACS connection string from
-> `production.env`, stores it as a `voiceiq-acs-connection` Secret Manager version, and Cloud Run
-> mounts it into `VOICEIQ_ACS_CONNECTION_STRING` via `secret_key_ref` — so the credential is never a
+> `production.env`, stores it as a `memoriesiq-acs-connection` Secret Manager version, and Cloud Run
+> mounts it into `MEMORIESIQ_ACS_CONNECTION_STRING` via `secret_key_ref` — so the credential is never a
 > readable value in the console, in `gcloud run describe`, or in a deploy log. The sender address is
 > a plain env var, being on every email anyway. A `precondition` fails the apply with a clear message
 > if the credential is empty, which is what a fresh clone would otherwise publish, silently breaking
-> sign-in email. **Applied** — the `voiceiq-acs-connection` secret is in Terraform state (checked
+> sign-in email. **Applied** — the `memoriesiq-acs-connection` secret is in Terraform state (checked
 2026-10-04). The unused
 > `google_secret_manager_secret.app` is deliberately kept: it holds a hand-added version from the
 > verification pass, and dropping it from the config would delete it.
@@ -112,12 +112,12 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
   bucket, Firestore, Pub/Sub topic+sub, backend SA + least-privilege IAM, Secret Manager,
   **Artifact Registry**, Cloud Run + **public invoker**), plus a gated CI `deploy` job
   (build image → Cloud Run → Firestore rules/indexes) behind `DEPLOY_ENABLED`
-- [x] **Provision GCP infrastructure** — `terraform apply` against project **`voiceiq-505205`**
+- [x] **Provision GCP infrastructure** — `terraform apply` against project **`memoriesiq-prod`**
   (2026-08-10); resources live. State is local in `infra/` (gitignored). A **$50/mo billing budget**
   with $5/$20/$40/$50 alerts is also applied.
-- [x] **First real backend deploy** — image `…/voiceiq/api:v1` built via Cloud Build and deployed to
+- [x] **First real backend deploy** — image `…/memoriesiq/api:v1` built via Cloud Build and deployed to
   Cloud Run (drift-free via `container_image` in tfvars). Live at
-  `https://voiceiq-api-fv2se2zeza-uc.a.run.app` in real mode; `/docs` + auth verified.
+  `https://memoriesiq-api-lvrq3c6y5q-uc.a.run.app` in real mode; `/docs` + auth verified.
 - [ ] Automate deploy in CI — Workload Identity Federation + repo vars/secrets (`DEPLOY_ENABLED`,
   `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, plus the `FIREBASE_WEB_*` vars
   the admin build needs) so pushes to `main` redeploy. Every deploy to date has been manual. The job
@@ -276,10 +276,10 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 
 - [x] **Renamed the product to MemoriesIQ** — launcher label, in-app title, onboarding copy, web
   title/manifest, pubspec description, and the `MemoriesIQApp` widget. `AppConfig.appName` is now the
-  single source. VoiceIQ deliberately stays as the internal name for the backend, the `VOICEIQ_` env
-  prefix, the Dart package, and every GCP resource
-- [x] **Android application id** → `com.memoriesiq.app` (was `com.example.voiceiq`, which the Play
-  Store rejects outright). The package is registered in Firebase and `google-services.json` +
+  single source. The backend, the `MEMORIESIQ_` env prefix, the Dart
+  package and every GCP resource carry the same name
+- [x] **Android application id** → `com.memoriesiq.app` (a `com.example.*` id is rejected
+  outright by the Play Store). The package is registered in Firebase and `google-services.json` +
   `firebase_options.dart` are regenerated. Note `flutterfire configure` **crashes** on this project —
   it resolves to CLI 0.1.1+2, which casts the web app's absent `measurementId` to a non-nullable
   String, and 1.x won't resolve (`pub_updater ^0.5.0`). Use `firebase apps:sdkconfig` instead
@@ -301,11 +301,11 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 
   | Limit | Free | Premium | Setting |
   | --- | --- | --- | --- |
-  | Voice memories per month | 10 | 100 | `VOICEIQ_RECORDINGS_PER_MONTH_*` |
-  | One recording | 60 s | 600 s | `VOICEIQ_RECORDING_MAX_SECONDS_*` |
-  | One spoken conversation | 600 s | 3600 s | `VOICEIQ_VOICE_SESSION_MAX_SECONDS_*` |
-  | Typed memory length | 1,000 chars | 10,000 | `VOICEIQ_TEXT_MAX_CHARS_*` |
-  | Journals | 2 | 20 | `VOICEIQ_JOURNALS_MAX_*` |
+  | Voice memories per month | 10 | 100 | `MEMORIESIQ_RECORDINGS_PER_MONTH_*` |
+  | One recording | 60 s | 600 s | `MEMORIESIQ_RECORDING_MAX_SECONDS_*` |
+  | One spoken conversation | 600 s | 3600 s | `MEMORIESIQ_VOICE_SESSION_MAX_SECONDS_*` |
+  | Typed memory length | 1,000 chars | 10,000 | `MEMORIESIQ_TEXT_MAX_CHARS_*` |
+  | Journals | 2 | 20 | `MEMORIESIQ_JOURNALS_MAX_*` |
 
   The three voice limits meter what actually costs money per minute; **typed memories are metered by
   neither count nor time**, so the free tier stays usable as a notebook and running out of recordings
@@ -323,7 +323,7 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
   a stale copy. The Firebase site `memoriesiq-site` still exists (seen in `firebase
   hosting:sites:list`, 2026-10-04) and can be deleted
 - [x] **Firebase web app registered + Google sign-in enabled**; admin console deployed to
-  `https://memoriesiq-admin.web.app` with the allowlist set on Cloud Run
+  `https://memoriesiq-console.web.app` with the allowlist set on Cloud Run
 - [x] ~~Run the stats backfill~~ — **not required.** The script
   (`backend/scripts/backfill_user_stats.py`) is kept for the case where pre-`userStats` accounts ever
   need reconstructing, but the existing accounts are throwaway test identities not worth importing
@@ -355,7 +355,7 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 - [x] **Sign-in asks for the email alone** (2026-10-03) — the name is asked for after the code, and
   only when the account has none; the server fills a blank and never overwrites. The screen now says
   that signing in agrees to the terms and privacy policy, and links to both. `MOCK_AUTH=true` and
-  `VOICEIQ_MOCK_OTP_CODE` make signing in against the mock backend possible again
+  `MEMORIESIQ_MOCK_OTP_CODE` make signing in against the mock backend possible again
 - [x] **Admin console: user page and plan control** (2026-10-03) — opening a user rendered nothing,
   because the page read `previous_uids.length`, a list the API stopped sending when account merging
   was removed. Fixed, with an error boundary so the next such bug says what happened. The tier
@@ -426,7 +426,7 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
   sat at "transcribing" forever. A Pub/Sub subscription with no expiration policy is deleted after
   31 days without activity, and publishing to a topic nobody subscribes to succeeds and delivers
   nothing, so nothing failed loudly. `expiration_policy { ttl = "" }` in `infra/main.tf` means never
-  expire; applied, and `voiceiq-ingest-worker` is back with no expiry (checked 2026-10-04)
+  expire; applied, and `memoriesiq-ingest-worker` is back with no expiry (checked 2026-10-04)
 - [ ] Revisit the `record` dependency: the `record_linux: 1.3.1` override unblocks the build — consider bumping `record` to its aligned 6.x line instead
 - [x] **Real-mode end-to-end verification pass** (2026-08-16) — record → GCS/CMEK → Pub/Sub → Gemini →
   embeddings → Firestore → RAG recall, all exercised against live GCP with a real Firebase anonymous

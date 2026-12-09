@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:voiceiq/src/core/theme.dart';
-import 'package:voiceiq/src/data/api_client.dart';
-import 'package:voiceiq/src/data/providers.dart';
-import 'package:voiceiq/src/features/home/home_screen.dart';
+import 'package:memoriesiq/src/core/theme.dart';
+import 'package:memoriesiq/src/data/api_client.dart';
+import 'package:memoriesiq/src/data/providers.dart';
+import 'package:memoriesiq/src/features/home/home_screen.dart';
 
 /// Covers how a "Recent moments" row reads: a title and an age, plus an
 /// in-progress note only while the backend is still transcribing.

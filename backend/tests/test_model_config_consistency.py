@@ -7,7 +7,7 @@ Terraform sets, falling back to the code defaults. Terraform reads them out of
 committed stand-in for a fresh clone or CI.
 
 That is four copies of the same three ids. The last time they drifted the symptom
-was silent: `VOICEIQ_MODEL_LIVE` was simply absent from `infra/main.tf`, so the
+was silent: `MEMORIESIQ_MODEL_LIVE` was simply absent from `infra/main.tf`, so the
 service fell back to an alias Vertex does not publish and every voice call would
 have failed to connect. These tests make that drift loud instead.
 """
@@ -28,9 +28,9 @@ _VARIABLES_TF = _REPO / "infra" / "variables.tf"
 
 # setting name -> (env var in the config files, terraform variable in variables.tf)
 _SLOTS = {
-    "model_reasoning": ("VOICEIQ_MODEL_REASONING", "model_reasoning"),
-    "model_live": ("VOICEIQ_MODEL_LIVE", "model_live"),
-    "model_embedding": ("VOICEIQ_MODEL_EMBEDDING", "model_embedding"),
+    "model_reasoning": ("MEMORIESIQ_MODEL_REASONING", "model_reasoning"),
+    "model_live": ("MEMORIESIQ_MODEL_LIVE", "model_live"),
+    "model_embedding": ("MEMORIESIQ_MODEL_EMBEDDING", "model_embedding"),
 }
 
 
@@ -129,7 +129,7 @@ def test_terraform_sources_models_from_the_env_file() -> None:
     assert "config/production.env" in text, (
         "Terraform no longer reads backend/config/production.env"
     )
-    assert "VOICEIQ_MODEL_" in text
+    assert "MEMORIESIQ_MODEL_" in text
 
 
 def test_production_profile_has_no_alias_models() -> None:
@@ -139,7 +139,7 @@ def test_production_profile_has_no_alias_models() -> None:
         pytest.skip("config/production.env is machine-local")
     for line in env.read_text(encoding="utf-8").splitlines():
         key, _, value = line.partition("=")
-        if key.strip().startswith("VOICEIQ_MODEL_"):
+        if key.strip().startswith("MEMORIESIQ_MODEL_"):
             assert not value.strip().endswith("latest"), (
                 f"{key.strip()} is a -latest alias, which Vertex does not "
                 "publish; this would now be deployed to production"
@@ -174,11 +174,11 @@ def test_acs_credential_is_mounted_from_secret_manager() -> None:
         pytest.skip("infra/main.tf not present")
     text = main_tf.read_text(encoding="utf-8")
     block = re.search(
-        r'name\s*=\s*"VOICEIQ_ACS_CONNECTION_STRING"(.*?)\n\s{6}\}',
+        r'name\s*=\s*"MEMORIESIQ_ACS_CONNECTION_STRING"(.*?)\n\s{6}\}',
         text,
         re.DOTALL,
     )
-    assert block, "VOICEIQ_ACS_CONNECTION_STRING is not set on Cloud Run"
+    assert block, "MEMORIESIQ_ACS_CONNECTION_STRING is not set on Cloud Run"
     assert "secret_key_ref" in block.group(1), (
         "the ACS connection string is set as a literal value; mount it from "
         "Secret Manager instead"
@@ -199,7 +199,7 @@ def test_empty_acs_credential_cannot_be_published() -> None:
     assert "precondition" in text, "an empty ACS credential can still be published"
     assert 'acs_connection_string != ""' in text
 
-    assert _file_value(_PROD_EXAMPLE, "VOICEIQ_ACS_CONNECTION_STRING") == "", (
+    assert _file_value(_PROD_EXAMPLE, "MEMORIESIQ_ACS_CONNECTION_STRING") == "", (
         "production.env.example is committed; it must never carry a real credential"
     )
     assert "accesskey" not in _PROD_EXAMPLE.read_text(encoding="utf-8").lower()

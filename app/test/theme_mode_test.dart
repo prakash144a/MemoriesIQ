@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:voiceiq/src/app.dart';
-import 'package:voiceiq/src/core/theme.dart';
-import 'package:voiceiq/src/core/theme_mode_store.dart';
-import 'package:voiceiq/src/core/tokens.dart';
-import 'package:voiceiq/src/data/theme_mode_provider.dart';
+import 'package:memoriesiq/src/app.dart';
+import 'package:memoriesiq/src/core/theme.dart';
+import 'package:memoriesiq/src/core/theme_mode_store.dart';
+import 'package:memoriesiq/src/core/tokens.dart';
+import 'package:memoriesiq/src/data/theme_mode_provider.dart';
 
 void main() {
   group('ThemeModeStore', () {

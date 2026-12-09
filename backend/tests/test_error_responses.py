@@ -14,7 +14,7 @@ from app.main import create_app
 from app.services.firestore import get_repository
 from tests.conftest import admin_auth
 
-ORIGIN = "https://memoriesiq-admin.web.app"
+ORIGIN = "https://memoriesiq-console.web.app"
 
 
 @pytest.fixture

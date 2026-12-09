@@ -1,6 +1,6 @@
 """Application settings.
 
-Loaded from environment (prefix ``VOICEIQ_``) and, in real mode, Secret Manager. When no GCP
+Loaded from environment (prefix ``MEMORIESIQ_``) and, in real mode, Secret Manager. When no GCP
 project is configured, ``mock`` defaults to True so the whole service runs in-memory.
 
 Two config files, one per profile, in ``backend/config``:
@@ -14,7 +14,7 @@ Two config files, one per profile, in ``backend/config``:
 
 ``local.env`` always loads first as the base and the profile layers on top, so a
 profile only states what genuinely differs. The profile is chosen by
-``VOICEIQ_ENV``, which is *unset* by default: an unconfigured process gets the
+``MEMORIESIQ_ENV``, which is *unset* by default: an unconfigured process gets the
 offline, credential-free profile rather than reaching for real infrastructure.
 
 Neither file reaches Cloud Run — the Dockerfile copies only ``pyproject.toml``
@@ -38,7 +38,7 @@ _DEFAULT_PROFILE = "local"
 
 def _env_files() -> tuple[Path, Path]:
     """The base profile and the selected one, in the order pydantic applies them."""
-    profile = (os.getenv("VOICEIQ_ENV") or _DEFAULT_PROFILE).strip() or _DEFAULT_PROFILE
+    profile = (os.getenv("MEMORIESIQ_ENV") or _DEFAULT_PROFILE).strip() or _DEFAULT_PROFILE
     return (_CONFIG_DIR / f"{_DEFAULT_PROFILE}.env", _CONFIG_DIR / f"{profile}.env")
 
 
@@ -49,7 +49,7 @@ def _split(value: str) -> list[str]:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="VOICEIQ_", env_file=_env_files(), extra="ignore"
+        env_prefix="MEMORIESIQ_", env_file=_env_files(), extra="ignore"
     )
 
     # Mode ------------------------------------------------------------------
@@ -59,16 +59,16 @@ class Settings(BaseSettings):
     gcp_project: str = ""
     gcp_region: str = "us-central1"
     firebase_project: str = ""
-    audio_bucket: str = "voiceiq-audio"
+    audio_bucket: str = "memoriesiq-audio"
     kms_key: str = ""
-    pubsub_ingest_topic: str = "voiceiq-ingest"
+    pubsub_ingest_topic: str = "memoriesiq-ingest"
 
     # Model slots (independently swappable) --------------------------------
     # Concrete Vertex ids, not "-latest" aliases: those exist on the Gemini
     # Developer API but are **not published on Vertex** — the publisher list for
     # this project in us-central1 has 128 models and not one ends in "latest",
     # so an alias here fails the call outright. Override per environment with
-    # VOICEIQ_MODEL_* (backend/.env locally, Cloud Run env in production); these
+    # MEMORIESIQ_MODEL_* (backend/.env locally, Cloud Run env in production); these
     # defaults are what the app runs on when nothing overrides them.
     model_reasoning: str = "gemini-2.5-flash"
     # Native-audio dialog: the model generates the waveform itself, with its own
@@ -107,7 +107,7 @@ class Settings(BaseSettings):
 
     # Admin console ---------------------------------------------------------
     # Comma-separated, NOT list[str]: pydantic-settings parses a list-typed env
-    # var as JSON, so `VOICEIQ_ADMIN_UIDS=a,b` would fail validation and the
+    # var as JSON, so `MEMORIESIQ_ADMIN_UIDS=a,b` would fail validation and the
     # Terraform env block would have to spell it `["a","b"]`.
     admin_uids: str = ""
     admin_emails: str = ""

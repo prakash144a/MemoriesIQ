@@ -22,7 +22,7 @@ jobs:
         run: ruff check app tests
       - name: Test (mock mode)
         env:
-          VOICEIQ_MOCK: "1"
+          MEMORIESIQ_MOCK: "1"
         run: pytest -q
 
   app:
@@ -91,13 +91,13 @@ jobs:
 
       - name: Build & push backend image
         run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/voiceiq/api:${GITHUB_SHA}"
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/memoriesiq/api:${GITHUB_SHA}"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           gcloud builds submit backend --tag "$IMAGE" --quiet
 
       - name: Deploy to Cloud Run
         run: |
-          gcloud run deploy voiceiq-api \
+          gcloud run deploy memoriesiq-api \
             --image "$IMAGE" \
             --region "$REGION" \
             --quiet

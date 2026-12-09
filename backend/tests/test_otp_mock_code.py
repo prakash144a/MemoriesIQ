@@ -2,7 +2,7 @@
 
 Mock mode sends no email, so a random code has to be read back out of the
 process before anyone can sign in — which means a second window open on every
-attempt. `VOICEIQ_MOCK_OTP_CODE` pins it instead.
+attempt. `MEMORIESIQ_MOCK_OTP_CODE` pins it instead.
 
 What these are really about is the guard: a known code is a master key to any
 account, and the only thing standing between "convenient locally" and that is
@@ -14,8 +14,8 @@ from __future__ import annotations
 import pytest
 
 from app.core.config import Settings
-from app.services.otp import OtpService, peek_mock_code
 from app.services.firestore import get_repository
+from app.services.otp import OtpService, peek_mock_code
 
 
 def _settings(**overrides) -> Settings:
@@ -88,6 +88,8 @@ def test_a_real_deployment_cannot_issue_a_known_code():
     ignored no matter how it got set — an env var on the service, a stray line
     in a config file, someone copying local.env into production.
     """
-    service = OtpService(_settings(mock=False, gcp_project="voiceiq-505205", mock_otp_code="123456"))
+    service = OtpService(
+        _settings(mock=False, gcp_project="memoriesiq-prod", mock_otp_code="123456")
+    )
     assert service.settings.effective_mock is False
     assert service._pinned_code() == ""

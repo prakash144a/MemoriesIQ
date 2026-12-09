@@ -1,12 +1,7 @@
-# MemoriesIQ (VoiceIQ / EverMindIQ)
+# MemoriesIQ
 
 AI-native voice app for capturing important life moments by voice — and later *talking to an AI*
 that can recall and reason across a lifetime of those memories.
-
-> **On the names.** **MemoriesIQ** is the product: it is what the app is called, what the launcher
-> shows, and what the marketing site sells. **VoiceIQ** is the internal name and stays that way —
-> the backend service, the `VOICEIQ_` env prefix, the GCP project, and every Terraform resource. The
-> split is intentional; renaming live cloud resources buys nothing a user would ever notice.
 
 - **Record** a moment by voice (defaults to now, can back-date to any day).
 - **Talk to AI** in real time to ask anything about your past memories (Gemini Live).
@@ -20,7 +15,7 @@ is built in via multilingual embeddings.
 ## Monorepo layout
 
 ```
-EverMindIQ/
+MemoriesIQ/
 ├── app/        # Flutter client (iOS + Android)
 ├── backend/    # FastAPI service on Cloud Run (API, ingestion, RAG, Live proxy)
 ├── admin/      # Operator console (React + Vite), talks to the backend's /admin API
@@ -83,7 +78,7 @@ so the microphone is available without TLS.
 
 ### Signing in locally
 
-Mock mode sends no email. The code is pinned to **`123456`** (`VOICEIQ_MOCK_OTP_CODE` in
+Mock mode sends no email. The code is pinned to **`123456`** (`MEMORIESIQ_MOCK_OTP_CODE` in
 `config/local.env`) and logged on every request, so local sign-in needs no inbox. Blank that setting
 for random codes, which is what the test suite runs with. It is honoured only when `effective_mock`
 is true, so a deployment with a GCP project configured cannot issue a code anyone can guess.

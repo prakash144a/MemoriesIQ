@@ -2,10 +2,7 @@
 
 Flutter client for iOS + Android: Record, Talk-to-AI, Home (On This Day), Calendar, Insights.
 
-The product name is **MemoriesIQ** — that is what users see. The Dart package is still `voiceiq`
-and the backend is still VoiceIQ, deliberately: those are internal names, and renaming them would
-churn every `package:voiceiq/...` import for nothing a user would notice. `AppConfig.appName` is the
-one place the display name lives.
+`AppConfig.appName` is the one place the display name lives.
 
 ## First-time setup
 
@@ -57,7 +54,7 @@ signing it out (`docs/architecture.md`, "One device per surface").
 
 ```bash
 cd app
-flutter build web --release   --dart-define=API_BASE_URL=https://voiceiq-api-fv2se2zeza-uc.a.run.app   --dart-define=APP_VERSION=web
+flutter build web --release   --dart-define=API_BASE_URL=https://memoriesiq-api-lvrq3c6y5q-uc.a.run.app   --dart-define=APP_VERSION=web
 
 TOKEN=$(az staticwebapp secrets list --name memoriesiq-app   --resource-group rg-nativemindsai-web --query "properties.apiKey" -o tsv)
 npx --yes @azure/static-web-apps-cli deploy ./build/web --deployment-token "$TOKEN" --env production

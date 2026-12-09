@@ -1,6 +1,6 @@
-"""VoiceIQ FastAPI application.
+"""MemoriesIQ FastAPI application.
 
-"VoiceIQ" is the internal/service name throughout the backend and infrastructure.
+"MemoriesIQ" is the internal/service name throughout the backend and infrastructure.
 The product users see is called MemoriesIQ; the split is deliberate.
 """
 
@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="VoiceIQ API",
+        title="MemoriesIQ API",
         version="0.1.0",
         summary="Record life moments by voice; ask an AI to recall them.",
     )
@@ -126,7 +126,7 @@ def create_app() -> FastAPI:
     app.include_router(admin.router)
     if not settings.admin_configured:
         log.warning(
-            "No VOICEIQ_ADMIN_UIDS or VOICEIQ_ADMIN_EMAILS set; /admin will reject everyone."
+            "No MEMORIESIQ_ADMIN_UIDS or MEMORIESIQ_ADMIN_EMAILS set; /admin will reject everyone."
         )
 
     # Testing/dev helpers only when running with in-memory fakes.

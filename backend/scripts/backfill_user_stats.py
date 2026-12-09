@@ -4,8 +4,8 @@ Run once, locally, against a real project. Deliberately not an admin endpoint:
 this is O(users x recordings) reads and would exceed a Cloud Run request timeout
 long before it finished, while quietly costing real money.
 
-    python scripts/backfill_user_stats.py --project voiceiq-505205
-    python scripts/backfill_user_stats.py --project voiceiq-505205 --apply
+    python scripts/backfill_user_stats.py --project memoriesiq-prod
+    python scripts/backfill_user_stats.py --project memoriesiq-prod --apply
 
 Dry run by default; nothing is written until `--apply`.
 
