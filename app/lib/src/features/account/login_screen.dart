@@ -5,12 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config.dart';
-import '../../core/open_link.dart';
 import '../../core/tokens.dart';
 import '../../data/api_client.dart';
 import '../../data/auth.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../widgets/legal_links.dart';
 
 /// The way in. Email, then the code that proves it is yours — and, the first
 /// time only, what to call you.
@@ -314,22 +314,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   /// Open a document in the browser, or — where the build cannot — show its
   /// address so it can still be read before agreeing to it.
-  void _open(String title, String url) {
-    if (openLink(url)) return;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: SelectableText('Read it at:\n\n$url'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
+  void _open(String title, String url) => openLegalDocument(context, title, url);
 
   List<Widget> _emailStep(ColorScheme scheme) => [
         TextField(

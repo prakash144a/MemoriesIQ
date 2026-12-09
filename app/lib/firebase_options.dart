@@ -1,7 +1,8 @@
-// Firebase configuration for MemoriesIQ (Android + web).
+// Firebase configuration for MemoriesIQ (Android, iOS + web).
 //
 // Values pulled from the apps registered on project `memoriesiq-prod`:
 //   Android  com.memoriesiq.app
+//   iOS      com.memoriesiq.app
 //   Web      used by the admin console
 //
 // Written by hand rather than by `flutterfire configure`, which crashes on this
@@ -21,10 +22,12 @@ class DefaultFirebaseOptions {
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
+      case TargetPlatform.iOS:
+        return ios;
       default:
         throw UnsupportedError(
           'DefaultFirebaseOptions are not configured for $defaultTargetPlatform - '
-          'only Android and web are set up.',
+          'only Android, iOS and web are set up.',
         );
     }
   }
@@ -35,6 +38,15 @@ class DefaultFirebaseOptions {
     messagingSenderId: '1009761884809',
     projectId: 'memoriesiq-prod',
     storageBucket: 'memoriesiq-prod.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyAE6i6t3w9aLRvemygxApEx_42vYHAPxFc',
+    appId: '1:1009761884809:ios:847b71c3b90d3228240458',
+    messagingSenderId: '1009761884809',
+    projectId: 'memoriesiq-prod',
+    storageBucket: 'memoriesiq-prod.firebasestorage.app',
+    iosBundleId: 'com.memoriesiq.app',
   );
 
   static const FirebaseOptions web = FirebaseOptions(

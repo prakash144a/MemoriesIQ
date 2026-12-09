@@ -1,10 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/ai_consent_store.dart';
 import '../core/config.dart';
 import '../core/dev_auth.dart';
 import '../core/draft_store.dart';
 import '../core/session_store.dart';
+import 'ai_consent.dart';
 import 'api_client.dart';
 import 'models.dart';
 import 'providers.dart';
@@ -118,6 +120,8 @@ class AuthController extends Notifier<AuthState> {
     // A shared phone must not hand the next person the last person's
     // unfinished sentence.
     await DraftStore.clear();
+    // Agreement to AI processing belongs to the person, not the phone.
+    await AiConsentStore.clear();
     try {
       await ref.read(firebaseAuthProvider).signOut();
     } catch (_) {/* best effort; the session id is already gone */}
@@ -134,6 +138,7 @@ class AuthController extends Notifier<AuthState> {
     ref.invalidate(onThisDayProvider);
     ref.invalidate(journalsProvider);
     ref.invalidate(settingsProvider);
+    ref.invalidate(aiConsentProvider);
   }
 }
 

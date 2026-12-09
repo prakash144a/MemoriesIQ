@@ -1,7 +1,7 @@
 name: memoriesiq
 description: "MemoriesIQ — capture life moments by voice and talk to an AI that remembers."
 publish_to: "none"
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -28,6 +28,10 @@ dependencies:
   # Already in the tree as a transitive dependency of record_web; named here
   # because we import it.
   web: ^1.1.0
+  # Opens the privacy policy and terms in the phone's browser. Both stores
+  # expect the privacy policy to be reachable from inside the app, and an
+  # address to copy by hand does not count as reachable.
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

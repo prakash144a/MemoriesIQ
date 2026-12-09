@@ -37,8 +37,8 @@ sign-in email saying MemoriesIQ rather than MemoriesIQ)
 | Admin console | `https://memoriesiq-console.web.app` — allowlisted Google sign-in, Firebase Hosting |
 | GCP / Firebase | project `memoriesiq-prod`, region `us-central1`. Firestore, Auth users and audio were copied in on 2026-12-08 with uids unchanged |
 | Android package | `com.memoriesiq.app` (registered in Firebase) |
-| Branch | `tier-limits-and-deletion` — 23 commits ahead of `main`, no pull request open. `main` is still at `f107e5a` (2026-08-18), so everything from the tier limits onward is deployed but unmerged |
-| CI | **red on `main`** — the last run was `f107e5a` (2026-08-18) and its backend job failed. CI triggers on pushes to `main` and on pull requests only, so it has **never run** on the 21 commits since. `deploy` is still gated on `DEPLOY_ENABLED` and has never run |
+| Branch | `main` — everything deployed is on it (2026-12-08). `tier-limits-and-deletion` points at the same commit |
+| CI | **green on `main`** (2026-12-08): backend, app, admin. An unsigned iOS build job on macOS was added the same day and has not run yet. Flutter is pinned to 3.44.9. `deploy` is still gated on `DEPLOY_ENABLED` and has never run |
 | Tests | Run locally 2026-12-06: 447 backend, 192 app, `flutter analyze` clean. `ruff check app tests` still reports the same **2 findings**, both in `tests/test_otp_mock_code.py` (`I001` import order, `E501` line length) — enough to fail the CI lint gate |
 
 > **Before running Terraform in a fresh clone:** `infra/secrets.auto.tfvars` is **gitignored** and
@@ -78,16 +78,17 @@ sign-in email saying MemoriesIQ rather than MemoriesIQ)
 
 Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 
-1. **Get the branch onto `main` with CI green** — Cross-cutting. Production runs code that `main`
-   does not have: 21 commits on `tier-limits-and-deletion`, no pull request, and CI has not run on
-   any of them. Fix the two ruff findings in `tests/test_otp_mock_code.py`, open the PR (which is
-   what triggers CI), and merge.
-2. **Play Store readiness** — Cross-cutting. Release builds still sign with the debug keystore. The
-   privacy-policy URL the listing needs now exists, so nothing upstream blocks this any more. It is
-   the real blocker to shipping the Android app at all.
+1. **Publish to Google Play and the App Store** — Cross-cutting. The full checklist is
+   [`store-release.md`](./store-release.md). Signing, the iOS project and the store paperwork are
+   prepared; what is left is the developer accounts (organization accounts for the LLC, which need
+   a D-U-N-S number), a sign-in for the store reviewers, an iOS build pipeline, a TestFlight and a
+   Play internal test, screenshots, and deploying the corrected privacy policy and the
+   account-deletion page.
+2. **Done 2026-12-08: `main` is current and CI is green** — `main` carries everything that is
+   deployed, and CI passes (backend, app, admin).
 3. **Lawyer's sign-off on the terms** — Phase 3.5. The site is public, so this is no longer a gate
    on publishing; it is a gate on sending paid traffic to it. Still unconfirmed: the governing
-   jurisdiction, the US$100 liability cap, and now the three clauses added on 2026-10-03.
+   jurisdiction, the US$50 liability cap (lowered from US$100 on 2026-12-08), and now the three clauses added on 2026-10-03.
 4. **Hold a real voice conversation** — Phase 1. The endpoint has been in production since `api:v12`
    and the conversation has still never happened. Everything past `client.aio.live.connect` is
    `# pragma: no cover` and the SDK's message shapes are the part most likely to have moved. Do this
@@ -320,8 +321,8 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 - [x] **Firebase Hosting** — one target (`admin`) in `firebase.json` + `.firebaserc`;
   `firebasehosting.googleapis.com` enabled in Terraform. The `site` target was dropped when the
   marketing page moved to Azure, because CI deploys every hosting target and would have republished
-  a stale copy. The Firebase site `memoriesiq-site` still exists (seen in `firebase
-  hosting:sites:list`, 2026-10-04) and can be deleted
+  a stale copy. The leftover `memoriesiq-site` Firebase site went with the old project, deleted
+  2026-12-08
 - [x] **Firebase web app registered + Google sign-in enabled**; admin console deployed to
   `https://memoriesiq-console.web.app` with the allowlist set on Cloud Run
 - [x] ~~Run the stats backfill~~ — **not required.** The script
@@ -336,7 +337,7 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
   year, so a change needs a new name)
 - [ ] **Lawyer's sign-off on the terms** — the site went out without it. Two values in
   `site/terms.html` were *inferred*, not given — the governing jurisdiction (**State of Washington**,
-  from the registered address) and the liability cap (**US$100**, a floor because the app is free, so
+  from the registered address) and the liability cap (**US$50** since 2026-12-08, was US$100; a floor because the app is free, so
   "the amount you paid us" is $0; a literal $0 cap can be void as illusory in some jurisdictions and
   would take the whole clause with it). Three clauses were added on 2026-10-03 and are equally
   unreviewed: the service may stop for any reason, memories can be lost to technical failure without
@@ -463,15 +464,17 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 
 ## Cross-cutting / near-term cleanups
 
-- [ ] Android **release** readiness — the real blocker to shipping. Done: HTTPS backend, a Play-legal
-  application id (`com.memoriesiq.app`), launcher label, and the **launcher icon** — "Rings", an
-  adaptive icon with a themed-icon monochrome layer plus legacy mipmaps for API 23–25, all generated
-  from `tools/branding/generate_icons.py`. **Outstanding: app signing** (release builds still use the
-  debug keystore, per `app/android/app/build.gradle.kts`) and the Play listing itself. The
-  privacy-policy URL the listing needs now exists: `https://memoriesiq.nativemindsai.com/privacy.html`
-- [ ] **Merge `tier-limits-and-deletion` into `main`** — 21 commits, all but the last two deployed to production but never
-  merged and never run through CI, which only triggers on `main` pushes and pull requests. `main`'s
-  own last run is red. Two ruff findings in `tests/test_otp_mock_code.py` have to go first
+- [~] **Android and iOS release readiness** — see [`store-release.md`](./store-release.md). Done:
+  HTTPS backend, application/bundle id `com.memoriesiq.app`, the icons for both platforms (all
+  generated from `tools/branding/generate_icons.py`), **release signing** with an upload key kept
+  outside the repo (a signed bundle builds), the **iOS project** (registered in Firebase, compiled
+  unsigned in CI on macOS), version `1.0.0+1`, a Play-required account-deletion page and a corrected
+  privacy policy (both not yet deployed), and draft listing copy and data-form answers.
+  Outstanding: developer accounts, a reviewer sign-in, the iOS signing pipeline, a first run on a
+  real iPhone, a Play internal test, and screenshots
+- [x] **Merge `tier-limits-and-deletion` into `main`** (2026-12-08) — fast-forwarded, the two ruff
+  findings fixed, and CI pinned to Flutter 3.44.9 after the floating `stable` release broke
+  `flutter analyze`. CI is green
 - [x] **The ingest subscription expired and took ingestion with it** (2026-10-03) — new recordings
   sat at "transcribing" forever. A Pub/Sub subscription with no expiration policy is deleted after
   31 days without activity, and publishing to a topic nobody subscribes to succeeds and delivers

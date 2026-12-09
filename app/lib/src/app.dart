@@ -8,6 +8,7 @@ import 'data/auth.dart';
 import 'data/models.dart';
 import 'data/providers.dart';
 import 'data/theme_mode_provider.dart';
+import 'features/account/ai_consent_screen.dart';
 import 'features/account/login_screen.dart';
 import 'features/shell/app_shell.dart';
 
@@ -43,7 +44,7 @@ class _AuthGate extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     return switch (auth.stage) {
       AuthStage.signedOut => LoginScreen(notice: auth.endedReason),
-      AuthStage.signedIn => const _SettingsSync(child: AppShell()),
+      AuthStage.signedIn => const AiConsentGate(child: _SettingsSync(child: AppShell())),
     };
   }
 }

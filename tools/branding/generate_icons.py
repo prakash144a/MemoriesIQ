@@ -10,7 +10,8 @@ inside the app.
 Everything is generated because an icon that exists only as five PNGs is an
 icon nobody can change. The geometry lives in RINGS, the colours in the block
 below it, and every output — Android vector drawables, the legacy mipmaps, the
-web icons, and the data URI the marketing site inlines — is derived from those.
+iOS app icon set, the web icons, the Play Store listing icon, and the data URI
+the marketing site inlines — is derived from those.
 Change a number here and re-run; do not hand-edit anything this script writes.
 
     python tools/branding/generate_icons.py
@@ -26,12 +27,17 @@ import os
 import shutil
 import subprocess
 import sys
+import json
+import struct
 import tempfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_RES = ROOT / "app" / "android" / "app" / "src" / "main" / "res"
 WEB = ROOT / "app" / "web"
+IOS_ICONS = ROOT / "app" / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"
+STORE = Path(__file__).parent / "store"
 
 # -- the mark -----------------------------------------------------------------
 # Radii and stroke on a 100x100 box centred at (50,50). The outer ring's outer
@@ -141,6 +147,81 @@ def rasterise(svg: str, out: Path, size: int, browser: str, workdir: Path) -> No
     if not out.exists():
         sys.exit(f"Chromium wrote nothing for {out}")
     print(f"  {out.relative_to(ROOT)}  {size}x{size}")
+
+
+def drop_alpha(png: Path) -> None:
+    """Rewrite an 8-bit RGBA PNG as RGB, in place.
+
+    App Store Connect rejects an app icon with an alpha channel even when every
+    pixel is opaque, and Chromium always writes RGBA. The iOS tiles are square
+    and full-bleed, so there is nothing transparent to lose. Pure Python, for
+    the same no-imaging-dependency reason as the rest of this script.
+    """
+    data = png.read_bytes()
+    pos, idat, ihdr = 8, b"", b""
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            ihdr = body
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    width, height, depth, colour = struct.unpack(">IIBB", ihdr[:10])
+    if colour == 2:
+        return
+    if (depth, colour) != (8, 6):
+        sys.exit(f"{png}: expected 8-bit RGBA, got depth {depth} colour type {colour}")
+    raw, bpp, stride = zlib.decompress(idat), 4, width * 4
+    prev, rows, i = bytearray(stride), [], 0
+    for _ in range(height):
+        kind, line = raw[i], bytearray(raw[i + 1:i + 1 + stride])
+        i += 1 + stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            b = prev[x]
+            c = prev[x - bpp] if x >= bpp else 0
+            if kind == 1:
+                line[x] = (line[x] + a) & 0xFF
+            elif kind == 2:
+                line[x] = (line[x] + b) & 0xFF
+            elif kind == 3:
+                line[x] = (line[x] + (a + b) // 2) & 0xFF
+            elif kind == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                pred = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                line[x] = (line[x] + pred) & 0xFF
+        rows.append(b"\x00" + bytes(v for k, v in enumerate(line) if k % 4 != 3))
+        prev = line
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    png.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"".join(rows), 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def write_ios(browser: str, work: Path) -> None:
+    """Every size the asset catalog's Contents.json asks for, square and opaque.
+
+    iOS draws its own rounded mask, so the tile is full-bleed (rounded=False);
+    a pre-rounded tile would show the gradient's corners twice.
+    """
+    contents = json.loads((IOS_ICONS / "Contents.json").read_text(encoding="utf-8"))
+    done: set[str] = set()
+    for image in contents["images"]:
+        name = image["filename"]
+        if name in done:
+            continue
+        done.add(name)
+        size = round(float(image["size"].split("x")[0]) * int(image["scale"].rstrip("x")))
+        out = IOS_ICONS / name
+        rasterise(tile_svg(rounded=False), out, size, browser, work)
+        drop_alpha(out)
 
 
 # -- Android vector drawables -------------------------------------------------
@@ -284,6 +365,13 @@ def main() -> None:
                 size, browser, work,
             )
         rasterise(tile_svg(), WEB / "favicon.png", 32, browser, work)
+
+        print("iOS app icon set")
+        write_ios(browser, work)
+
+        print("Play Store listing icon (512x512, square: Play applies its own mask)")
+        STORE.mkdir(parents=True, exist_ok=True)
+        rasterise(tile_svg(rounded=False), STORE / "play-icon-512.png", 512, browser, work)
 
         print("Reference source")
         ref = Path(__file__).parent / "mark.svg"

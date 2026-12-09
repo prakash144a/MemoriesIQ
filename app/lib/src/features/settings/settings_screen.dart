@@ -5,6 +5,7 @@ import '../../core/theme_mode_store.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/theme_mode_provider.dart';
+import '../../widgets/legal_links.dart';
 import '../account/delete_account_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -142,6 +143,8 @@ class SettingsScreen extends ConsumerWidget {
                     _save(context, ref, s.copyWith(slideshowIntervalSec: v.round())),
               ),
             ),
+            const Divider(),
+            const LegalLinkTiles(),
             const Divider(),
             // Also linked from "Your account", but it has to live here as well:
             // that screen is only reachable once an email is verified, and

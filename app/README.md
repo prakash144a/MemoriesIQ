@@ -71,6 +71,16 @@ are load-bearing:
 
 Never pass `MOCK_AUTH=true` to a build that is deployed: it is for the local mock backend only.
 
+## Releasing to the stores
+
+See [`docs/store-release.md`](../docs/store-release.md). In short: store builds take their
+settings from `config/production.json`, and Android release signing reads the gitignored
+`android/key.properties`, which points at the upload keystore kept outside the repository.
+
+```bash
+flutter build appbundle --release --dart-define-from-file=config/production.json
+```
+
 ## Structure
 
 ```

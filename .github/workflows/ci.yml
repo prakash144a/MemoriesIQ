@@ -42,6 +42,23 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+  # Proves the iOS project compiles on every change, since nobody here has a
+  # Mac. Unsigned: signing and upload need the Apple developer account, and
+  # belong to a release job, not to CI.
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign --dart-define-from-file=config/production.json
+
   admin:
     runs-on: ubuntu-latest
     defaults:

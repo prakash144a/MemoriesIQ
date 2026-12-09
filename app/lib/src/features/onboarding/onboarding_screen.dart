@@ -44,7 +44,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _SlideArt.private,
       'Yours, and only yours',
       'Your memories are private. No one else can read them or hear your recordings — not other '
-          'people, and not the makers of this app.',
+          'people, and not through any tool our team uses. They are never sold or used for ads.',
     ),
   ];
 

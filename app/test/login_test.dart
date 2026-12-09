@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -229,9 +230,13 @@ void main() {
     expect(find.text('Terms of Service'), findsOneWidget);
     expect(find.text('Privacy Policy'), findsOneWidget);
 
-    // No browser to hand it to in a test build, so the address is shown instead.
+    // No browser to hand it to, so the address is shown instead.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async => false,
+    );
     await tester.tap(find.text('Terms of Service'));
-    await tick(tester);
+    await tester.pumpAndSettle();
     expect(find.textContaining('memoriesiq.nativemindsai.com/terms.html'), findsOneWidget);
   });
 
