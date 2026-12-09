@@ -411,6 +411,56 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 
 ---
 
+## Phase 5 — Sharing, ads & social posts (planned)
+
+> **Backlog, not scheduled.** Three features to build later. None is designed yet; the notes under
+> each are the questions the design has to answer, not decisions.
+
+- [ ] **Share memories by short link** — a person picks one or more memories and gets a short link
+  to send. A new **Shared** menu has two tabs: **Shared by me** (everything this account has
+  shared, with who it went to, and a way to stop sharing) and **Shared with me** (everything others
+  have shared with this account). To decide:
+  - Who can open a link: anyone holding it, or only a named MemoriesIQ account (sign-in required).
+    Only the second can fill *Shared with me*; an open link has no recipient to list it under.
+  - What the recipient sees: the transcript and title only, or the audio too. Audio is in the CMEK
+    bucket and is only ever served through short-lived signed URLs, so a shared view keeps that.
+  - Revoking and expiry: a link should stop working the moment it is unshared, and when the memory
+    or the sharer's account is deleted — the delete paths in `_purge_derived_quietly` and the account
+    purge have to take shares with them.
+  - Shared memories must never enter the recipient's own recall (RAG) or On This Day — they are
+    someone else's memories, read-only.
+  - Short-link domain (for example a path under `app.memoriesiq.nativemindsai.com`) and an
+    unguessable id, rate-limited so links cannot be enumerated.
+  - The admin rule that no endpoint returns user content still holds: the console may count shares,
+    never read them.
+- [ ] **Ads for free accounts after a one-month trial** — a free account sees no ads for its first
+  30 days; after that, if it has not moved to premium, the app shows ads. Premium never sees ads.
+  To decide:
+  - The trial clock: from account creation, read server-side (`userStats`), never from the device,
+    so it cannot be reset by reinstalling.
+  - Where ads may appear. Not inside recording, recall or a live voice conversation, and not beside
+    a memory's content — these are personal memories, so placement matters more than inventory.
+  - Ad network: AdMob on Android; the web build needs its own answer (or no ads on web).
+  - Consent and policy: an ad SDK means a consent prompt where the law requires it (GDPR/UMP), an
+    updated privacy policy and Play **Data safety** form, and ads must never be targeted using the
+    content of a memory.
+  - The "Decide what premium actually unlocks" item in Phase 3.5 gains "no ads" as a sixth lever.
+- [ ] **Social posts made from a memory** — from a memory, generate an image and a short summary of
+  the feeling in it, sized for Facebook, Instagram, WhatsApp and similar, and hand it to the phone's
+  share sheet. The post is **independent content** inspired by the memory: it does not link back to
+  the memory and carries none of its private detail unless the person edits it in. To decide:
+  - Image generation model (an Imagen / Gemini image slot alongside the existing model slots) and
+    the per-platform formats (square, portrait, story).
+  - The person reviews and can edit the text and regenerate the image before anything is shared;
+    nothing is posted on their behalf.
+  - Limits: a monthly allowance, low on free and higher on premium, as a sixth/seventh entitlement in
+    `core/entitlements.py` read from `userStats` so it cannot be self-granted — image generation is
+    billed per image, so this is a cost limit as much as a premium lever.
+  - Safety: content filtering on the generated image and text, and the privacy policy has to say a
+    memory's content is sent to an image model when this is used.
+
+---
+
 ## Cross-cutting / near-term cleanups
 
 - [ ] Android **release** readiness — the real blocker to shipping. Done: HTTPS backend, a Play-legal
@@ -483,6 +533,7 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 | 3 — Scale & polish | 4 | 1 | 4 |
 | 3.5 — Operations & launch | 16 | 1 | 1 |
 | 4 — Cost optimization | 0 | 0 | 7 |
+| 5 — Sharing, ads & social | 0 | 0 | 3 |
 | Cross-cutting | 8 | 0 | 5 |
 
 ## Maintaining this doc
