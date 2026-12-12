@@ -293,6 +293,12 @@ final profileProvider = FutureProvider<UserProfile>((ref) async {
   return ref.watch(apiClientProvider).getProfile();
 }, name: 'profile');
 
+/// The usage screen's numbers. Auto-disposed so opening the screen always
+/// fetches fresh counts rather than showing the ones from last time.
+final usageProvider = FutureProvider.autoDispose<Usage>((ref) async {
+  return ref.watch(apiClientProvider).getUsage();
+}, name: 'usage');
+
 /// On-This-Day feed for the home slideshow.
 final onThisDayProvider = FutureProvider<List<MemoryItem>>((ref) async {
   return ref.watch(apiClientProvider).onThisDay();

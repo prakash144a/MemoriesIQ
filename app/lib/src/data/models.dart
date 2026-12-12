@@ -191,7 +191,21 @@ class UserProfile {
   final int recordingsUsedThisMonth;
 
   /// When the count above goes back to zero. Null until the profile lands.
+  /// Every monthly allowance resets on the same day.
   final DateTime? recordingsMonthResetsOn;
+
+  /// Typed memories this tier may save per month, and how many are gone — so
+  /// the write screen can refuse before someone types a page for nothing.
+  final int writtenPerMonth;
+  final int writtenUsedThisMonth;
+
+  /// Typed Recall questions (one question and its answer is one turn) per month.
+  final int textRecallsPerMonth;
+  final int textRecallsUsedThisMonth;
+
+  /// Seconds of spoken Recall per month.
+  final int voiceRecallSecPerMonth;
+  final int voiceRecallSecUsedThisMonth;
 
   /// Seconds. The recorder stops itself here, and voice mode counts this down.
   final int recordingMaxSec;
@@ -207,12 +221,18 @@ class UserProfile {
     this.signupPromptDismissed = false,
     this.hasProfile = false,
     this.tier = 'free',
-    this.textMaxChars = 1000,
-    this.journalsMax = 2,
-    this.recordingsPerMonth = 10,
+    this.textMaxChars = 2000,
+    this.journalsMax = 3,
+    this.recordingsPerMonth = 25,
     this.recordingsUsedThisMonth = 0,
     this.recordingsMonthResetsOn,
-    this.recordingMaxSec = 60,
+    this.writtenPerMonth = 50,
+    this.writtenUsedThisMonth = 0,
+    this.textRecallsPerMonth = 50,
+    this.textRecallsUsedThisMonth = 0,
+    this.voiceRecallSecPerMonth = 900,
+    this.voiceRecallSecUsedThisMonth = 0,
+    this.recordingMaxSec = 180,
     this.voiceSessionMaxSec = 600,
     this.editWindowDays = 7,
   });
@@ -226,17 +246,29 @@ class UserProfile {
         tier: j['tier'] == null ? 'free' : asText(j['tier']),
         // A zero or missing cap would silently make the field unusable, so fall
         // back to the free limit rather than trusting the number blindly.
-        textMaxChars: asInt(j['text_max_chars']) > 0 ? asInt(j['text_max_chars']) : 1000,
-        journalsMax: asInt(j['journals_max']) > 0 ? asInt(j['journals_max']) : 2,
+        textMaxChars: asInt(j['text_max_chars']) > 0 ? asInt(j['text_max_chars']) : 2000,
+        journalsMax: asInt(j['journals_max']) > 0 ? asInt(j['journals_max']) : 3,
         recordingsPerMonth:
-            asInt(j['recordings_per_month']) > 0 ? asInt(j['recordings_per_month']) : 10,
+            asInt(j['recordings_per_month']) > 0 ? asInt(j['recordings_per_month']) : 25,
         // Not defaulted away from zero: zero used is the honest starting value,
         // and the three caps around it are the ones a missing number would break.
         recordingsUsedThisMonth: asInt(j['recordings_used_this_month']),
         // A plain "YYYY-MM-DD", so no timezone shift to worry about.
         recordingsMonthResetsOn:
             DateTime.tryParse(asText(j['recordings_month_resets_on'])),
-        recordingMaxSec: asInt(j['recording_max_sec']) > 0 ? asInt(j['recording_max_sec']) : 60,
+        writtenPerMonth: asInt(j['written_memories_per_month']) > 0
+            ? asInt(j['written_memories_per_month'])
+            : 50,
+        writtenUsedThisMonth: asInt(j['written_memories_used_this_month']),
+        textRecallsPerMonth: asInt(j['text_recalls_per_month']) > 0
+            ? asInt(j['text_recalls_per_month'])
+            : 50,
+        textRecallsUsedThisMonth: asInt(j['text_recalls_used_this_month']),
+        voiceRecallSecPerMonth: asInt(j['voice_recall_sec_per_month']) > 0
+            ? asInt(j['voice_recall_sec_per_month'])
+            : 900,
+        voiceRecallSecUsedThisMonth: asInt(j['voice_recall_sec_used_this_month']),
+        recordingMaxSec: asInt(j['recording_max_sec']) > 0 ? asInt(j['recording_max_sec']) : 180,
         voiceSessionMaxSec:
             asInt(j['voice_session_max_sec']) > 0 ? asInt(j['voice_session_max_sec']) : 600,
         editWindowDays: asInt(j['edit_window_days']) > 0 ? asInt(j['edit_window_days']) : 7,
@@ -251,11 +283,99 @@ class UserProfile {
 
   bool get canRecord => recordingsLeftThisMonth > 0;
 
+  int get writtenLeftThisMonth =>
+      (writtenPerMonth - writtenUsedThisMonth).clamp(0, writtenPerMonth);
+
+  bool get canWrite => writtenLeftThisMonth > 0;
+
+  int get textRecallsLeftThisMonth =>
+      (textRecallsPerMonth - textRecallsUsedThisMonth).clamp(0, textRecallsPerMonth);
+
+  int get voiceRecallSecLeftThisMonth =>
+      (voiceRecallSecPerMonth - voiceRecallSecUsedThisMonth).clamp(0, voiceRecallSecPerMonth);
+
   /// Two letters for the avatar: first letter of the first and last words
   /// ("Prakash Annadurai" → "PA"), or the first two letters of a single name
   /// ("Dhivya" → "DH"). Empty when there's no usable name, so the caller can
   /// fall back to an icon.
   String get initials => initialsFor(preferredName);
+}
+
+/// One allowance on the usage screen: this month against the limit, plus the
+/// lifetime total. [unit] is `count` or `seconds`.
+class UsageMeter {
+  final String key;
+  final String label;
+  final String unit;
+  final int used;
+  final int limit;
+  final int lifetime;
+
+  /// False for a standing ceiling (journals) rather than a monthly allowance.
+  final bool perMonth;
+
+  const UsageMeter({
+    required this.key,
+    required this.label,
+    this.unit = 'count',
+    this.used = 0,
+    this.limit = 0,
+    this.lifetime = 0,
+    this.perMonth = true,
+  });
+
+  factory UsageMeter.fromJson(Map<String, dynamic> j) => UsageMeter(
+        key: asText(j['key']),
+        label: asText(j['label']),
+        unit: asText(j['unit']).isEmpty ? 'count' : asText(j['unit']),
+        used: asInt(j['used']),
+        limit: asInt(j['limit']),
+        lifetime: asInt(j['lifetime']),
+        perMonth: j['per_month'] as bool? ?? true,
+      );
+
+  bool get isTime => unit == 'seconds';
+
+  /// 0.0–1.0 of the limit spent; 0 when there is no limit to measure against.
+  double get fraction => limit <= 0 ? 0 : (used / limit).clamp(0.0, 1.0);
+}
+
+/// `GET /usage`: the plan, when the month resets, and every meter.
+class Usage {
+  final String tier;
+
+  /// The current billing cycle: monthly from the day the account signed up.
+  final DateTime? cycleStart;
+  final DateTime? resetsOn;
+  final List<UsageMeter> meters;
+
+  const Usage({this.tier = 'free', this.cycleStart, this.resetsOn, this.meters = const []});
+
+  factory Usage.fromJson(Map<String, dynamic> j) => Usage(
+        tier: asText(j['tier']).isEmpty ? 'free' : asText(j['tier']),
+        cycleStart: DateTime.tryParse(asText(j['cycle_start'])),
+        resetsOn: DateTime.tryParse(asText(j['resets_on'])),
+        meters: ((j['meters'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(UsageMeter.fromJson)
+            .toList(),
+      );
+
+  bool get isPremium => tier == 'premium';
+
+  /// Days into the cycle (1-based) and how many it has, for the cycle meter.
+  /// Null until both ends are known.
+  ({int day, int length})? get cycleProgress {
+    final start = cycleStart, end = resetsOn;
+    if (start == null || end == null) return null;
+    final length = end.difference(start).inDays;
+    if (length <= 0) return null;
+    final now = DateTime.now().toUtc();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final day = (today.difference(DateTime.utc(start.year, start.month, start.day)).inDays + 1)
+        .clamp(1, length);
+    return (day: day, length: length);
+  }
 }
 
 /// See [UserProfile.initials]. Free function so it can be unit-tested directly.

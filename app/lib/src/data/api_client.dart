@@ -201,6 +201,13 @@ class ApiClient {
     return UserProfile.fromJson(jsonDecode(r.body) as Map<String, dynamic>);
   }
 
+  /// This month's usage against the plan's limits, with lifetime totals.
+  Future<Usage> getUsage() async {
+    final r = await _client.get(_u('/usage'), headers: await _headers());
+    if (r.statusCode != 200) _fail(r);
+    return Usage.fromJson(jsonDecode(r.body) as Map<String, dynamic>);
+  }
+
   Future<UserProfile> patchProfile({String? preferredName, bool? signupPromptDismissed}) async {
     final r = await _client.patch(
       _u('/profile'),
@@ -569,6 +576,19 @@ class ApiException implements Exception {
   final int statusCode;
   final String body;
   ApiException(this.statusCode, this.body);
+
+  /// The structured `detail` the server sends with a refusal, or an empty map.
+  Map<String, dynamic> get detail {
+    try {
+      final d = (jsonDecode(body) as Map<String, dynamic>)['detail'];
+      return d is Map<String, dynamic> ? d : const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// The server's machine-readable reason (`written_quota`, ...), or `''`.
+  String get errorCode => asText(detail['error']);
   @override
   String toString() => 'ApiException($statusCode): $body';
 }

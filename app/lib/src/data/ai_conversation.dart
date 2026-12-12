@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'api_client.dart' show ApiException;
 import 'models.dart';
 
 /// A single turn in a conversation with the memory AI.
@@ -133,15 +134,34 @@ class AiConversation extends ChangeNotifier {
         answer.journalId,
         answer.journalName,
       ));
-    } catch (_) {
-      messages.add(AiMessage(
-        'I could not reach your memories just now. Check your connection and ask again.',
-        false,
-      ));
+    } catch (e) {
+      messages.add(AiMessage(failureText(e), false));
     } finally {
       _pending--;
       _changed();
     }
+  }
+
+  /// What the assistant says when a question could not be answered.
+  ///
+  /// Running out of the month's questions is the plan working, not a fault,
+  /// so it gets its own words — with the number and the day it comes back.
+  static String failureText(Object e) {
+    if (e is ApiException && e.errorCode == 'text_recall_quota') {
+      final limit = e.detail['limit'];
+      final resets = DateTime.tryParse('${e.detail['resets_on'] ?? ''}');
+      final when = resets == null ? '' : ' They come back on ${_dayMonth(resets)}.';
+      return 'You have asked all ${limit ?? 'your'} of this month’s text questions.$when';
+    }
+    return 'I could not reach your memories just now. Check your connection and ask again.';
+  }
+
+  static String _dayMonth(DateTime d) {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December',
+    ];
+    return '${d.day} ${months[d.month - 1]}';
   }
 
   /// Replace the turns with ones read from history — a past conversation being

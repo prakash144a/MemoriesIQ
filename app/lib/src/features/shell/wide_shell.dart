@@ -14,6 +14,7 @@ import '../menu/insights_screen.dart';
 import '../menu/milestones_screen.dart';
 import '../recall/recall_screen.dart';
 import '../recall/recalls_screen.dart';
+import '../usage/usage_screen.dart';
 import 'app_shell.dart';
 import 'wide_settings.dart';
 
@@ -44,7 +45,7 @@ class WideShell extends ConsumerStatefulWidget {
 }
 
 /// The rail's destinations. Each replaces what the page area shows.
-enum _Place { home, recalls, timeline, journals, milestones, insights, settings, profile }
+enum _Place { home, recalls, usage, timeline, journals, milestones, insights, settings, profile }
 
 class _WideShellState extends ConsumerState<WideShell> {
   final _content = GlobalKey<NavigatorState>();
@@ -62,6 +63,7 @@ class _WideShellState extends ConsumerState<WideShell> {
         reverseTransitionDuration: Duration.zero,
         pageBuilder: (_, __, ___) => _Centered(
           child: switch (place) {
+            _Place.usage => const UsageScreen(),
             _Place.home => const _WideHome(),
             _Place.recalls => const RecallsScreen(),
             _Place.timeline => const CalendarPage(),
@@ -339,6 +341,7 @@ class _Rail extends ConsumerWidget {
           const SizedBox(height: Insets.lg),
           place(_Place.home, Icons.home_outlined, 'Home'),
           place(_Place.recalls, Icons.forum_outlined, 'Recalls'),
+          place(_Place.usage, Icons.data_usage_rounded, 'Usage'),
           place(_Place.timeline, Icons.calendar_month_outlined, 'Timeline'),
           place(_Place.journals, Icons.book_outlined, 'Journals'),
           place(_Place.milestones, Icons.star_outline_rounded, 'Milestones'),

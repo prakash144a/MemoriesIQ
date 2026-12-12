@@ -5,6 +5,7 @@ import '../../core/tokens.dart';
 import '../../data/auth.dart';
 import '../../data/live_voice.dart';
 import '../../data/providers.dart';
+import '../../widgets/formatting.dart';
 import '../../widgets/immersive_chrome.dart';
 
 /// Live voice mode — a hands-free conversation with the memory AI, carried end
@@ -75,6 +76,11 @@ class _VoiceModeScreenState extends ConsumerState<VoiceModeScreen> {
   /// The line under the splash: what is being said, when there is something.
   String get _caption {
     if (_voice.phase == VoicePhase.timeUp) {
+      if (_voice.limitScope == 'month') {
+        final on = _voice.limitResetsOn;
+        return 'You have used this month’s voice recall time.'
+            '${on == null ? '' : ' It comes back on ${prettyDateTime(on)}.'}';
+      }
       return 'This conversation reached its ${_minutes(_voice.limit)} limit. '
           'Start another whenever you like.';
     }

@@ -148,11 +148,11 @@ void main() {
   });
 
   test('the journals ceiling falls back sanely before the profile lands', () {
-    expect(const UserProfile().journalsMax, 2);
+    expect(const UserProfile().journalsMax, 3);
     expect(UserProfile.fromJson({'journals_max': 20}).journalsMax, 20);
     // A zero or missing ceiling would make the screen unusable, so it does not
     // trust the number blindly.
-    expect(UserProfile.fromJson({}).journalsMax, 2);
-    expect(UserProfile.fromJson({'journals_max': 0}).journalsMax, 2);
+    expect(UserProfile.fromJson({}).journalsMax, 3);
+    expect(UserProfile.fromJson({'journals_max': 0}).journalsMax, 3);
   });
 }

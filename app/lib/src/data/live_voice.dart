@@ -102,6 +102,13 @@ class LiveVoiceSession extends ChangeNotifier {
 
   bool get isTimed => limit > Duration.zero;
 
+  /// What ended the call at [VoicePhase.timeUp]: `conversation` (this call's
+  /// own cap) or `month` (the month's voice recall time is spent).
+  String limitScope = 'conversation';
+
+  /// When the month's allowance comes back, if the server said.
+  DateTime? limitResetsOn;
+
   /// Mic loudness, 0..1, for the splash. Measured from the samples already
   /// being sent, so it costs nothing extra.
   double level = 0;
@@ -214,6 +221,8 @@ class LiveVoiceSession extends ChangeNotifier {
         // Not routed through `_fail`: the call did not break, it finished. The
         // server has already closed its side, so all that is left is to release
         // the microphone and let the screen say so.
+        limitScope = (msg['scope'] as String?) ?? 'conversation';
+        limitResetsOn = DateTime.tryParse((msg['resets_on'] as String?) ?? '');
         _playQueue.clear();
         phase = VoicePhase.timeUp;
         remaining = Duration.zero;

@@ -62,11 +62,11 @@ void main() {
   test('a profile without entitlements falls back to the free cap', () {
     final p = UserProfile.fromJson({'preferred_name': 'Kavya'});
     expect(p.tier, 'free');
-    expect(p.textMaxChars, 1000);
+    expect(p.textMaxChars, 2000);
     expect(p.isPremium, isFalse);
 
     // A zero would silently make the compose field unusable.
-    expect(UserProfile.fromJson({'text_max_chars': 0}).textMaxChars, 1000);
+    expect(UserProfile.fromJson({'text_max_chars': 0}).textMaxChars, 2000);
     final premium = UserProfile.fromJson({'tier': 'premium', 'text_max_chars': 10000});
     expect(premium.isPremium, isTrue);
     expect(premium.textMaxChars, 10000);

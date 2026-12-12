@@ -5,8 +5,10 @@ import 'tokens.dart';
 
 /// MemoriesIQ theme — Sage & gold keepsake. Material 3, light + dark.
 ///
-/// Typography pairs **Fraunces** (a soft serif) for titles and memory content
-/// with **Inter** for UI/body text. Gold is wired to `tertiary` so it stays a
+/// Typography is **Bricolage Grotesque** throughout, the same face as the
+/// marketing site (site/styles.v6.css): body text at its regular weight, and
+/// display, headline and large-title styles at the site's heavier weight with
+/// its slightly tightened tracking. Gold is wired to `tertiary` so it stays a
 /// deliberate accent (milestones, highlights) rather than a second brand colour.
 ///
 /// Neither factory takes arguments: the palette is fixed, and which of the two
@@ -14,6 +16,17 @@ import 'tokens.dart';
 class AppTheme {
   static ThemeData light() => _base(Brightness.light);
   static ThemeData dark() => _base(Brightness.dark);
+
+  /// The site's heading treatment: weight 650 (the nearest static cut is 600)
+  /// and tracking tightened by 0.025em, which Flutter takes in logical pixels.
+  static TextStyle _heading(TextStyle? base) {
+    final size = base?.fontSize ?? 22;
+    return GoogleFonts.bricolageGrotesque(
+      textStyle: base,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.025 * size,
+    );
+  }
 
   static ThemeData _base(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
@@ -40,20 +53,15 @@ class AppTheme {
 
     final baseText =
         (isDark ? ThemeData.dark() : ThemeData.light()).textTheme;
-    final bodyText = GoogleFonts.interTextTheme(baseText);
+    final bodyText = GoogleFonts.bricolageGrotesqueTextTheme(baseText);
     final textTheme = bodyText.copyWith(
-      displayLarge:
-          GoogleFonts.fraunces(textStyle: bodyText.displayLarge, fontWeight: FontWeight.w500),
-      displayMedium:
-          GoogleFonts.fraunces(textStyle: bodyText.displayMedium, fontWeight: FontWeight.w500),
-      displaySmall:
-          GoogleFonts.fraunces(textStyle: bodyText.displaySmall, fontWeight: FontWeight.w500),
-      headlineMedium:
-          GoogleFonts.fraunces(textStyle: bodyText.headlineMedium, fontWeight: FontWeight.w500),
-      headlineSmall:
-          GoogleFonts.fraunces(textStyle: bodyText.headlineSmall, fontWeight: FontWeight.w600),
-      titleLarge:
-          GoogleFonts.fraunces(textStyle: bodyText.titleLarge, fontWeight: FontWeight.w600),
+      displayLarge: _heading(bodyText.displayLarge),
+      displayMedium: _heading(bodyText.displayMedium),
+      displaySmall: _heading(bodyText.displaySmall),
+      headlineLarge: _heading(bodyText.headlineLarge),
+      headlineMedium: _heading(bodyText.headlineMedium),
+      headlineSmall: _heading(bodyText.headlineSmall),
+      titleLarge: _heading(bodyText.titleLarge),
     );
 
     return ThemeData(
@@ -67,11 +75,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
-        titleTextStyle: GoogleFonts.fraunces(
-          fontSize: 22,
-          fontWeight: FontWeight.w600,
-          color: scheme.onSurface,
-        ),
+        titleTextStyle: _heading(TextStyle(fontSize: 22, color: scheme.onSurface)),
       ),
       cardTheme: CardThemeData(
         elevation: 0,

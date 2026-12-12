@@ -5,7 +5,7 @@ import '../data/models.dart';
 import 'formatting.dart';
 
 /// The hero "On This Day" card — a sage-washed keepsake with the resurfacing
-/// reason, the memory title in Fraunces, a short summary and the date.
+/// reason, the memory title in the heading face, a short summary and the date.
 class MemoryCard extends StatelessWidget {
   const MemoryCard(this.item, {super.key, this.onTap});
 

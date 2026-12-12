@@ -11,6 +11,7 @@ import '../journals/journals_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../recall/recalls_screen.dart';
 import '../settings/settings_screen.dart';
+import '../usage/usage_screen.dart';
 import 'calendar_page.dart';
 import 'entities_screen.dart';
 import 'export_screen.dart';
@@ -84,6 +85,11 @@ class AppMenuDrawer extends ConsumerWidget {
                     icon: Icons.forum_outlined,
                     label: 'Recalls',
                     onTap: () => go(const RecallsScreen()),
+                  ),
+                  _MenuTile(
+                    icon: Icons.data_usage_rounded,
+                    label: 'Usage',
+                    onTap: () => go(const UsageScreen()),
                   ),
                   _MenuTile(
                     icon: Icons.calendar_month_outlined,

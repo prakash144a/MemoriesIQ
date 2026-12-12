@@ -159,10 +159,10 @@ void main() {
     expect(jsonDecode((patch as http.Request).body), {'is_milestone': true});
 
     expect(find.byIcon(Icons.star_outline_rounded), findsNothing);
-    // The row's star fills in and the Milestones rail appears above the list,
-    // so there are now two filled stars on screen.
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(2));
-    expect(find.text('Milestones'), findsOneWidget);
+    // The row's star fills in. Home shows recent moments only, so no
+    // milestones row appears above the list.
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.text('Milestones'), findsNothing);
   });
 
   testWidgets('a failed star request rolls the icon back', (tester) async {

@@ -213,6 +213,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
       // Not awaited — the draft is forgotten the moment this is called, and
       // leaving the screen should not wait on a best-effort disk write.
       unawaited(DraftStore.clear());
+      // The written allowance just moved; the next screen should say so.
+      ref.invalidate(profileProvider);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       setState(() {
@@ -316,7 +318,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
         const Spacer(),
         _chips(),
         const SizedBox(height: Insets.sm),
-        _AllowanceChip(limits: limits),
+        _AllowanceChip(
+          left: limits.recordingsLeftThisMonth,
+          total: limits.recordingsPerMonth,
+          noun: 'voice memories',
+        ),
         const SizedBox(height: Insets.sm),
         _MicButton(
           phase: _phase,
@@ -353,7 +359,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
               // ceiling by being cut off is the one way to meet it badly.
               _Phase.idle => spent
                   ? 'You have used all ${limits.recordingsPerMonth} of this month’s voice '
-                      'memories.${_resetSentence(limits)} Writing one is always free.'
+                      'memories.${_resetSentence(limits)}'
+                      '${limits.canWrite ? ' You can still write one.' : ''}'
                   : 'Nothing is being recorded yet. Tap the mic above to begin, then speak '
                       'naturally in any language — up to $idleMax.',
               _Phase.recording => 'Speak naturally in any language. Tap to stop & save.',
@@ -381,9 +388,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
   }
 
   Widget _buildTextBody() {
-    final maxChars = _limits.textMaxChars;
+    final limits = _limits;
+    final maxChars = limits.textMaxChars;
     final saving = _phase == _Phase.saving;
-    final canSave = !saving && _textCtl.text.trim().isNotEmpty;
+    // Refused before typing rather than on save: finding out after writing a
+    // page that it cannot be kept is the worst moment to meet the limit.
+    final spent = !limits.canWrite;
+    final canSave = !saving && !spent && _textCtl.text.trim().isNotEmpty;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Insets.lg),
       child: Column(
@@ -391,11 +402,29 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
         children: [
           const SizedBox(height: Insets.sm),
           _chips(),
-          const SizedBox(height: Insets.lg),
+          const SizedBox(height: Insets.sm),
+          Center(
+            child: _AllowanceChip(
+              left: limits.writtenLeftThisMonth,
+              total: limits.writtenPerMonth,
+              noun: 'written memories',
+            ),
+          ),
+          if (spent)
+            Padding(
+              padding: const EdgeInsets.only(top: Insets.sm),
+              child: Text(
+                'You have used all ${limits.writtenPerMonth} of this month’s written '
+                'memories.${_resetSentence(limits)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white60, fontSize: 12.5),
+              ),
+            ),
+          const SizedBox(height: Insets.md),
           Expanded(
             child: TextField(
               controller: _textCtl,
-              enabled: !saving,
+              enabled: !saving && !spent,
               maxLines: null,
               expands: true,
               maxLength: maxChars,
@@ -506,8 +535,11 @@ String _resetSentence(UserProfile limits) {
 String saveErrorMessage(Object e) {
   return switch (e is ApiException ? _errorCode(e) : '') {
     'recording_quota' => 'That used up this month’s voice memories, so this one could '
-        'not be saved. Writing memories is always free.',
+        'not be saved.',
     'recording_too_long' => 'That recording is longer than your plan allows.',
+    'written_quota' => 'You have used this month’s written memories, so this one could '
+        'not be saved. Your draft is kept on this device.',
+    'text_too_long' => 'That is longer than your plan allows for one memory.',
     _ => 'Could not save: $e',
   };
 }
@@ -522,18 +554,20 @@ String _errorCode(ApiException e) {
   }
 }
 
-/// How much of the month's voice allowance is left, above the mic.
+/// How much of a monthly allowance is left — voice above the mic, written
+/// above the text field.
 ///
 /// Always visible rather than only near the ceiling: a number that appears when
 /// you are nearly out is a warning, and a number that was always there is
 /// simply how the plan works.
 class _AllowanceChip extends StatelessWidget {
-  const _AllowanceChip({required this.limits});
-  final UserProfile limits;
+  const _AllowanceChip({required this.left, required this.total, required this.noun});
+  final int left;
+  final int total;
+  final String noun;
 
   @override
   Widget build(BuildContext context) {
-    final left = limits.recordingsLeftThisMonth;
     final out = left == 0;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: 6),
@@ -548,9 +582,7 @@ class _AllowanceChip extends StatelessWidget {
               size: 14, color: Colors.white70),
           const SizedBox(width: 6),
           Text(
-            out
-                ? 'No voice memories left this month'
-                : '$left of ${limits.recordingsPerMonth} voice memories left this month',
+            out ? 'No $noun left this month' : '$left of $total $noun left this month',
             style: const TextStyle(color: Colors.white70, fontSize: 12),
           ),
         ],

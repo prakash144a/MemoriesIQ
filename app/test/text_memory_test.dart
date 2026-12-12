@@ -29,12 +29,18 @@ void main() {
     int textMaxChars = 1000,
     String tier = 'free',
     bool saveFails = false,
+    int writtenUsed = 0,
   }) async {
     final client = MockClient((req) async {
       sent.add(req);
       if (req.url.path == '/profile') {
         return http.Response(
-          jsonEncode({'tier': tier, 'text_max_chars': textMaxChars}),
+          jsonEncode({
+            'tier': tier,
+            'text_max_chars': textMaxChars,
+            'written_memories_per_month': 50,
+            'written_memories_used_this_month': writtenUsed,
+          }),
           200,
         );
       }
@@ -151,6 +157,21 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).maxLength, 10000);
   });
 
+  testWidgets('the written allowance is shown above the field', (tester) async {
+    await pumpRecord(tester, writtenUsed: 12);
+    expect(find.text('38 of 50 written memories left this month'), findsOneWidget);
+  });
+
+  testWidgets('a spent written allowance stops typing before it starts', (tester) async {
+    await pumpRecord(tester, writtenUsed: 50);
+
+    expect(find.text('No written memories left this month'), findsOneWidget);
+    expect(find.textContaining('You have used all 50'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    final save = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save memory'));
+    expect(save.onPressed, isNull);
+  });
+
   testWidgets('a rejected save keeps the text on screen', (tester) async {
     await pumpRecord(tester, saveFails: true);
 
@@ -159,7 +180,7 @@ void main() {
     await tester.tap(find.text('Save memory'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Could not save'), findsOneWidget);
+    expect(find.textContaining('longer than your plan allows'), findsOneWidget);
     // Losing what someone just wrote would be the worst possible failure here.
     final controller = tester.widget<TextField>(find.byType(TextField)).controller!;
     expect(controller.text, 'Something worth keeping.');

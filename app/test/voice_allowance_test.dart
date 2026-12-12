@@ -87,7 +87,7 @@ void main() {
     expect(find.text('Switch to Write, or wait for next month'), findsOneWidget);
     // And it says when it comes back, plus the way through in the meantime.
     expect(find.textContaining('resets on'), findsOneWidget);
-    expect(find.textContaining('Writing one is always free'), findsOneWidget);
+    expect(find.textContaining('You can still write one'), findsOneWidget);
   });
 
   testWidgets('a lapsed premium account is over the ceiling, not below zero', (tester) async {
@@ -120,8 +120,8 @@ void main() {
 
     test('falls back to the free tier when the server sends nothing', () {
       final blank = UserProfile.fromJson(const {});
-      expect(blank.recordingsPerMonth, 10);
-      expect(blank.recordingMaxSec, 60);
+      expect(blank.recordingsPerMonth, 25);
+      expect(blank.recordingMaxSec, 180);
       expect(blank.voiceSessionMaxSec, 600);
       expect(blank.recordingsUsedThisMonth, 0);
       expect(blank.recordingsMonthResetsOn, isNull);
