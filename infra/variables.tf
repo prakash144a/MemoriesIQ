@@ -32,7 +32,7 @@ variable "billing_account" {
 # them here only to make an environment deliberately differ.
 variable "model_reasoning" {
   type        = string
-  default     = "gemini-2.5-flash"
+  default     = "gemini-3.5-flash"
   description = "Transcription, enrichment, RAG answers and insights."
 }
 

@@ -4,7 +4,7 @@
 project_id        = "memoriesiq-prod"
 region            = "us-central1"
 audio_bucket_name = "memoriesiq-audio-memoriesiq-prod"
-container_image   = "us-central1-docker.pkg.dev/memoriesiq-prod/memoriesiq/api:v18"
+container_image   = "us-central1-docker.pkg.dev/memoriesiq-prod/memoriesiq/api:v19"
 
 # Browser origins allowed to call the API. The mobile app is not a browser and
 # ignores CORS entirely; the admin console and the Flutter *web* build are not

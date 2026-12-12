@@ -70,7 +70,18 @@ class Settings(BaseSettings):
     # so an alias here fails the call outright. Override per environment with
     # MEMORIESIQ_MODEL_* (backend/.env locally, Cloud Run env in production); these
     # defaults are what the app runs on when nothing overrides them.
-    model_reasoning: str = "gemini-2.5-flash"
+    #
+    # Not gemini-2.5-*: Google does not grant the 2.5 family to projects created
+    # after it was superseded, and memoriesiq-prod (created 2026-12-08) gets a 404
+    # for every 2.5 model in every location. The 3.x models it can call are not
+    # published in us-central1 at all, only on the "us" multi-region and "global"
+    # endpoints — hence the separate reasoning_location below.
+    model_reasoning: str = "gemini-3.5-flash"
+    # Where model_reasoning is called. "us" (the US multi-region endpoint,
+    # aiplatform.us.rep.googleapis.com) keeps processing inside the United
+    # States, which the privacy policy promises; "global" would not. The Live
+    # and embedding models are still served in gcp_region and stay there.
+    reasoning_location: str = "us"
     # Native-audio dialog: the model generates the waveform itself, with its own
     # prosody, rather than producing text for a synthesizer to read.
     model_live: str = "gemini-live-2.5-flash-native-audio"

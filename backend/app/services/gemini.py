@@ -17,6 +17,9 @@ from app.models.user import SUMMARY_LANGUAGE_MEMORY
 # audio_path -> (transcript, language). Seeded by tests / a dev endpoint in mock mode.
 _TRANSCRIPT_SEED: dict[str, tuple[str, str]] = {}
 
+# Vertex multi-region locations, served from aiplatform.<loc>.rep.googleapis.com.
+_MULTI_REGIONS = frozenset({"us", "eu"})
+
 
 def seed_transcript(audio_path: str, transcript: str, language: str = "en") -> None:
     """Register a transcript for a mock audio object so ingestion can 'transcribe' it."""
@@ -270,9 +273,21 @@ class GeminiService:
     # ==================================================================
     def _client(self):  # pragma: no cover - real path
         from google import genai
+        from google.genai import types
 
+        location = self.settings.reasoning_location or self.settings.gcp_region
+        http_options = None
+        if location in _MULTI_REGIONS:
+            # A multi-region is not a "<location>-aiplatform" host, which is what
+            # the SDK would derive from it, so name the endpoint outright.
+            http_options = types.HttpOptions(
+                base_url=f"https://aiplatform.{location}.rep.googleapis.com/"
+            )
         return genai.Client(
-            vertexai=True, project=self.settings.gcp_project, location=self.settings.gcp_region
+            vertexai=True,
+            project=self.settings.gcp_project,
+            location=location,
+            http_options=http_options,
         )
 
     def _gemini_transcribe(  # pragma: no cover
