@@ -24,6 +24,7 @@ import json
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from app.core.config import get_settings
+from app.core.quotas import record_text_recall_quietly, text_recall_refusal, voice_recall_budget
 from app.core.security import CurrentUser
 from app.models.chat import ChatRequest, Citation
 from app.pipeline.rag import answer_question
@@ -222,6 +223,16 @@ async def live(
             if kind == "audio_start":
                 if session is not None:
                     await stop_audio()
+                from app.services.firestore import get_repository
+
+                _seconds, _scope, refused = voice_recall_budget(get_repository(), user.uid)
+                if refused is not None:
+                    # The same frame a call that runs out of time ends with, so
+                    # the app has one way to say "this month's minutes are gone".
+                    await wire.json(
+                        {"type": "limit_reached", "limit_sec": 0, "scope": "month", **refused}
+                    )
+                    continue
                 session = open_live_session(user.uid, msg.get("journal_id"))
                 await session.start()
                 # The conversation the Recall screen already has open, when
@@ -250,6 +261,13 @@ async def live(
             if not question:
                 await wire.json({"error": "expected {'question': ...}"})
                 continue
+            from app.services.firestore import get_repository
+
+            repo = get_repository()
+            refused = text_recall_refusal(repo, user.uid)
+            if refused is not None:
+                await wire.json(refused)
+                continue
             resp = answer_question(
                 user.uid,
                 ChatRequest(
@@ -267,6 +285,7 @@ async def live(
                 journal_id=resp.journal_id,
                 journal_name=resp.journal_name,
             )
+            record_text_recall_quietly(repo, user.uid)
             await wire.json(resp.model_dump(mode="json"))
     except WebSocketDisconnect:
         return

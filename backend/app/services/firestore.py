@@ -503,6 +503,28 @@ class Repository:
             stats.feedback_count += 1
             self._stats[uid] = stats
 
+    # The recall meters update an existing stats document and never create one.
+    # Activity tracking creates it on any signed-in request, so in practice it is
+    # always there; where it is not — an account that has just been deleted —
+    # inventing a fresh document would resurrect a record of the user.
+    def record_text_recall(self, uid: str) -> UserStats | None:
+        with self._lock:
+            stats = self._stats.get(uid)
+            if stats is None:
+                return None
+            stats_ops.apply_text_recall(stats)
+            self._stats[uid] = stats
+            return stats
+
+    def record_voice_recall(self, uid: str, seconds: float) -> UserStats | None:
+        with self._lock:
+            stats = self._stats.get(uid)
+            if stats is None:
+                return None
+            stats_ops.apply_voice_recall(stats, seconds)
+            self._stats[uid] = stats
+            return stats
+
     def sync_user_identity(
         self, uid: str, preferred_name: str, email: str, email_verified: bool
     ) -> UserStats:
@@ -1357,6 +1379,22 @@ class FirestoreRepository:
         stats, _ = self.ensure_user_stats(uid)
         stats.feedback_count += 1
         self.save_user_stats(stats)
+
+    def record_text_recall(self, uid: str) -> UserStats | None:  # pragma: no cover
+        stats = self.get_user_stats(uid)
+        if stats is None:
+            return None
+        stats_ops.apply_text_recall(stats)
+        return self.save_user_stats(stats)
+
+    def record_voice_recall(  # pragma: no cover - real path
+        self, uid: str, seconds: float
+    ) -> UserStats | None:
+        stats = self.get_user_stats(uid)
+        if stats is None:
+            return None
+        stats_ops.apply_voice_recall(stats, seconds)
+        return self.save_user_stats(stats)
 
     def sync_user_identity(  # pragma: no cover - real path
         self, uid: str, preferred_name: str, email: str, email_verified: bool

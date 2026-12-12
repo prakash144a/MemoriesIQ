@@ -36,7 +36,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.core.activity import track_activity
-from app.core.entitlements import tier_and_voice_usage
+from app.core.entitlements import tier_and_usage
 from app.core.security import CurrentUser, get_current_user, require_live_session
 from app.models.user import (
     DeviceSession,
@@ -139,8 +139,8 @@ class ProfilePatch(BaseModel):
 
 def _view(repo, uid: str, profile: UserProfile | None) -> ProfileView:
     """The profile as the app sees it, with the caller's entitlements attached."""
-    tier, voice_used = tier_and_voice_usage(repo, uid)
-    return ProfileView.of(profile, tier, voice_used)
+    tier, usage = tier_and_usage(repo, uid)
+    return ProfileView.of(profile, tier, usage=usage)
 
 
 def _require_email(value: str) -> str:

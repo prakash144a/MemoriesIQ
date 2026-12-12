@@ -9,8 +9,10 @@ most of this file pins down:
   against a counter, answered with 429, and — unlike every other counter in
   `UserStats` — is *not* given back when a recording is deleted.
 
-Typed memories are metered by neither. That is the point of `text_max_chars`
-existing separately, and it is asserted here rather than left to be rediscovered.
+Typed memories are metered by neither of these: they have their own monthly
+allowance and length cap (`written_memories_per_month_*`, `text_max_chars_*`),
+and a typed memory never spends a voice slot — asserted here rather than left to
+be rediscovered.
 """
 
 from __future__ import annotations
@@ -21,6 +23,11 @@ from app.core.config import get_settings
 from app.services import stats as stats_ops
 from app.services.firestore import get_repository
 from tests.conftest import auth, session_headers, set_tier, sign_in
+
+
+def _resets_on() -> str:
+    """When a cycle for an account that signed up today ends."""
+    return stats_ops.cycle_resets_on(datetime.now(timezone.utc).date()).isoformat()
 
 
 def _upload(client, uid: str) -> str:
@@ -42,16 +49,16 @@ def _profile(client, uid: str) -> dict:
 # -- how long one recording may be --------------------------------------
 
 
-def test_free_gets_a_minute(client):
-    assert _record(client, "alice", 60.0).status_code == 201
+def test_free_gets_three_minutes(client):
+    assert _record(client, "alice", 180.0).status_code == 201
 
 
 def test_free_is_refused_a_longer_one(client):
-    resp = _record(client, "alice", 95.0)
+    resp = _record(client, "alice", 215.0)
     assert resp.status_code == 413
     detail = resp.json()["detail"]
     assert detail["error"] == "recording_too_long"
-    assert detail["limit_sec"] == 60
+    assert detail["limit_sec"] == 180
     assert detail["tier"] == "free"
 
 
@@ -88,7 +95,7 @@ def test_free_runs_out_after_its_allowance(client, monkeypatch):
     detail = resp.json()["detail"]
     assert detail["error"] == "recording_quota"
     assert (detail["limit"], detail["used"], detail["tier"]) == (3, 3, "free")
-    assert detail["resets_on"] == stats_ops.month_resets_on().isoformat()
+    assert detail["resets_on"] == _resets_on()
 
 
 def test_the_quota_is_per_account(client, monkeypatch):
@@ -180,11 +187,11 @@ def test_the_profile_carries_the_limits_and_the_usage(client):
     """The app has to stop someone before they speak. Learning the quota from a
     429 after the audio is uploaded means their words were recorded for nothing."""
     body = _profile(client, "alice")
-    assert body["recordings_per_month"] == 10
-    assert body["recording_max_sec"] == 60
+    assert body["recordings_per_month"] == 25
+    assert body["recording_max_sec"] == 180
     assert body["voice_session_max_sec"] == 600
     assert body["recordings_used_this_month"] == 0
-    assert body["recordings_month_resets_on"] == stats_ops.month_resets_on().isoformat()
+    assert body["recordings_month_resets_on"] == _resets_on()
 
     _record(client, "alice", 5.0)
     assert _profile(client, "alice")["recordings_used_this_month"] == 1
@@ -193,9 +200,9 @@ def test_the_profile_carries_the_limits_and_the_usage(client):
 def test_premium_sees_its_own_numbers(client):
     set_tier("alice", "premium")
     body = _profile(client, "alice")
-    assert body["recordings_per_month"] == 100
+    assert body["recordings_per_month"] == 50
     assert body["recording_max_sec"] == 600
-    assert body["voice_session_max_sec"] == 3600
+    assert body["voice_session_max_sec"] == 600
 
 
 def test_the_quota_follows_the_account_not_the_device(client, monkeypatch):

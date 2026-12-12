@@ -13,10 +13,11 @@ from app.core.entitlements import (
     max_recording_seconds,
     max_recordings_per_month,
     max_text_chars,
-    tier_and_voice_usage,
+    tier_and_usage,
     tier_for,
 )
 from app.core.media import content_type_for_path
+from app.core.quotas import written_memory_refusal
 from app.core.security import CurrentUser, get_current_user
 from app.models.admin import bucket_label
 from app.models.recording import (
@@ -30,7 +31,6 @@ from app.models.recording import (
 from app.pipeline.recall_history import forget_recording
 from app.services.firestore import get_repository
 from app.services.gemini import get_gemini
-from app.services.stats import month_resets_on
 from app.services.storage import get_storage
 from app.services.tasks import enqueue_ingest
 
@@ -85,7 +85,8 @@ def _check_recording_allowed(repo, uid: str, duration_sec: float) -> None:
     accepted: the cost of a single extra recording is a fraction of a cent, and a
     transaction here would put a write barrier on the hottest path in the app.
     """
-    tier, used = tier_and_voice_usage(repo, uid)
+    tier, usage = tier_and_usage(repo, uid)
+    used = usage.voice_recordings
 
     max_sec = max_recording_seconds(tier)
     if duration_sec > max_sec + _DURATION_GRACE_SEC:
@@ -107,7 +108,7 @@ def _check_recording_allowed(repo, uid: str, duration_sec: float) -> None:
                 "error": "recording_quota",
                 "limit": limit,
                 "used": used,
-                "resets_on": month_resets_on().isoformat(),
+                "resets_on": usage.resets_on.isoformat() if usage.resets_on else None,
                 "tier": tier.value,
             },
         )
@@ -181,6 +182,11 @@ def create_text_memory(
             status_code=413,
             detail={"error": "text_too_long", "limit": limit, "tier": tier.value},
         )
+    # Checked after the length so an over-long memory is told about its length,
+    # which the person can fix there and then, rather than about the month.
+    refused = written_memory_refusal(repo, user.uid)
+    if refused is not None:
+        raise HTTPException(status_code=429, detail=refused)
 
     rec = Recording(
         id=uuid.uuid4().hex,

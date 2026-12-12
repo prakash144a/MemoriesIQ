@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from app.core.config import get_settings
 from app.models.user import UserTier
-from app.services.stats import voice_recordings_in_month
+from app.services.stats import MonthlyUsage, empty_usage, monthly_usage
 
 
 def max_text_chars(tier: UserTier) -> int:
@@ -34,15 +34,35 @@ def max_journals(tier: UserTier) -> int:
 
 
 def max_recordings_per_month(tier: UserTier) -> int:
-    """How many voice memories this tier may create in a calendar month.
-
-    Voice only. A typed memory costs us nothing to transcribe, so metering it
-    would buy nothing and would make the free tier unusable as a notebook.
-    """
+    """How many voice memories this tier may create in a calendar month."""
     settings = get_settings()
     if tier is UserTier.premium:
         return settings.recordings_per_month_premium
     return settings.recordings_per_month_free
+
+
+def max_written_memories_per_month(tier: UserTier) -> int:
+    """How many typed memories this tier may create in a calendar month."""
+    settings = get_settings()
+    if tier is UserTier.premium:
+        return settings.written_memories_per_month_premium
+    return settings.written_memories_per_month_free
+
+
+def max_text_recalls_per_month(tier: UserTier) -> int:
+    """How many typed Recall questions (turns) this tier may ask in a calendar month."""
+    settings = get_settings()
+    if tier is UserTier.premium:
+        return settings.text_recalls_per_month_premium
+    return settings.text_recalls_per_month_free
+
+
+def max_voice_recall_seconds_per_month(tier: UserTier) -> int:
+    """How many seconds of spoken Recall this tier may use in a calendar month."""
+    settings = get_settings()
+    if tier is UserTier.premium:
+        return settings.voice_recall_seconds_per_month_premium
+    return settings.voice_recall_seconds_per_month_free
 
 
 def max_recording_seconds(tier: UserTier) -> int:
@@ -81,13 +101,19 @@ def tier_for(repo, uid: str) -> UserTier:
     return stats.tier if stats else UserTier.free
 
 
-def tier_and_voice_usage(repo, uid: str) -> tuple[UserTier, int]:
-    """The caller's tier *and* how many voice memories they have made this month.
+def tier_and_usage(repo, uid: str) -> tuple[UserTier, MonthlyUsage]:
+    """The caller's tier *and* everything they have spent this month.
 
-    One read for both, because every caller that needs the quota also needs the
+    One read for both, because every caller that needs a quota also needs the
     tier to know what the quota is, and `userStats` is one document.
     """
     stats = repo.get_user_stats(uid)
     if stats is None:
-        return UserTier.free, 0
-    return stats.tier, voice_recordings_in_month(stats)
+        return UserTier.free, empty_usage()
+    return stats.tier, monthly_usage(stats)
+
+
+def tier_and_voice_usage(repo, uid: str) -> tuple[UserTier, int]:
+    """The caller's tier and how many voice memories they have made this month."""
+    tier, usage = tier_and_usage(repo, uid)
+    return tier, usage.voice_recordings

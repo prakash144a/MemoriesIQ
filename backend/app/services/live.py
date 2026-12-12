@@ -29,11 +29,12 @@ import asyncio
 import contextlib
 import math
 import struct
+import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
 from app.core.config import Settings, get_settings
-from app.core.entitlements import max_voice_session_seconds, tier_for
+from app.core.quotas import record_voice_recall_quietly, voice_recall_budget
 from app.models.chat import ChatRequest
 from app.pipeline.rag import retrieve
 from app.services.firestore import get_repository
@@ -127,15 +128,27 @@ class _QueuedSession(LiveSession):
     """Shared plumbing: an event queue the router drains until the far side ends,
     and the clock that ends the call when the caller's tier runs out of time."""
 
-    def __init__(self, uid: str, journal_id: str | None, max_seconds: int = 0) -> None:
+    def __init__(
+        self,
+        uid: str,
+        journal_id: str | None,
+        max_seconds: int = 0,
+        limit_scope: str = "conversation",
+    ) -> None:
         self.uid = uid
         self.journal_id = journal_id
         # 0 disables the limit. Enforced here rather than in the router because
         # what it protects is the far side of *this* object: an open Gemini Live
         # socket bills for as long as it is held, whatever the client does.
         self.max_seconds = max_seconds
+        # Which allowance `max_seconds` came from — the per-conversation cap or
+        # what was left of the month — so the hang-up can say which ran out.
+        self.limit_scope = limit_scope
         self._events: asyncio.Queue[LiveEvent | None] = asyncio.Queue()
         self._deadline: asyncio.Task | None = None
+        # When the conversation went live, for metering; None until it did, and
+        # again once it has been counted.
+        self._live_since: float | None = None
 
     def _emit(self, kind: str, pcm: bytes = b"", **payload: object) -> None:
         self._events.put_nowait(LiveEvent(kind, pcm, dict(payload)))
@@ -143,15 +156,33 @@ class _QueuedSession(LiveSession):
     def _arm_deadline(self) -> None:
         """Start the hang-up timer. Called once the conversation is actually live,
         so a slow handshake is not charged against the caller's minutes."""
+        if self._live_since is None:
+            self._live_since = time.monotonic()
         if self.max_seconds > 0 and self._deadline is None:
             self._deadline = asyncio.create_task(self._expire())
+
+    async def _settle_usage(self) -> None:
+        """Count this conversation's length against the month, once.
+
+        Measured from when it went live to when it closed, capped at its own
+        limit: the hang-up timer fires at the limit, and a close that lands a
+        moment later must not bill past it."""
+        started, self._live_since = self._live_since, None
+        if started is None:
+            return
+        seconds = time.monotonic() - started
+        if self.max_seconds > 0:
+            seconds = min(seconds, float(self.max_seconds))
+        await asyncio.to_thread(
+            record_voice_recall_quietly, get_repository(), self.uid, seconds
+        )
 
     async def _expire(self) -> None:
         await asyncio.sleep(self.max_seconds)
         # Announced before closing, and as its own frame rather than an `error`:
         # running out of time is the plan working, and the app says so in those
         # words instead of apologising for a failure.
-        self._emit("limit_reached", limit_sec=self.max_seconds)
+        self._emit("limit_reached", limit_sec=self.max_seconds, scope=self.limit_scope)
         # Cleared first — `aclose` cancels this task, and cancelling the task
         # that is running is how you lose the close it was in the middle of.
         self._deadline = None
@@ -193,8 +224,14 @@ def _synth_speech(text: str) -> bytes:
 class MockLiveSession(_QueuedSession):
     """Offline stand-in: a text turn in, a real RAG answer and a tone out."""
 
-    def __init__(self, uid: str, journal_id: str | None, max_seconds: int = 0) -> None:
-        super().__init__(uid, journal_id, max_seconds)
+    def __init__(
+        self,
+        uid: str,
+        journal_id: str | None,
+        max_seconds: int = 0,
+        limit_scope: str = "conversation",
+    ) -> None:
+        super().__init__(uid, journal_id, max_seconds, limit_scope)
         self.audio_bytes_in = 0
 
     async def start(self) -> None:
@@ -226,6 +263,7 @@ class MockLiveSession(_QueuedSession):
 
     async def aclose(self) -> None:
         self._cancel_deadline()
+        await self._settle_usage()
         self._events.put_nowait(None)
 
 
@@ -246,9 +284,14 @@ class GeminiLiveSession(_QueuedSession):  # pragma: no cover - real path
     """
 
     def __init__(
-        self, uid: str, journal_id: str | None, settings: Settings, max_seconds: int = 0
+        self,
+        uid: str,
+        journal_id: str | None,
+        settings: Settings,
+        max_seconds: int = 0,
+        limit_scope: str = "conversation",
     ) -> None:
-        super().__init__(uid, journal_id, max_seconds)
+        super().__init__(uid, journal_id, max_seconds, limit_scope)
         self.settings = settings
         self._outbox: asyncio.Queue[tuple[str, object] | None] = asyncio.Queue()
         self._task: asyncio.Task | None = None
@@ -264,6 +307,7 @@ class GeminiLiveSession(_QueuedSession):  # pragma: no cover - real path
 
     async def aclose(self) -> None:
         self._cancel_deadline()
+        await self._settle_usage()
         self._outbox.put_nowait(None)
         if self._task:
             try:
@@ -437,9 +481,13 @@ def open_live_session(uid: str, journal_id: str | None = None) -> LiveSession:
     forgetting to pass one.
     """
     settings = get_settings()
-    max_seconds = max_voice_session_seconds(tier_for(get_repository(), uid))
+    max_seconds, scope, _refused = voice_recall_budget(get_repository(), uid)
+    # Never 0 here, which would mean "no limit": the router refuses an account
+    # with nothing left before it gets this far, and if one slips through anyway
+    # the call ends at once instead of running unmetered.
+    max_seconds = max(1, max_seconds)
     if settings.effective_mock:
-        return MockLiveSession(uid, journal_id, max_seconds)
+        return MockLiveSession(uid, journal_id, max_seconds, scope)
     return GeminiLiveSession(  # pragma: no cover - real path
-        uid, journal_id, settings, max_seconds
+        uid, journal_id, settings, max_seconds, scope
     )

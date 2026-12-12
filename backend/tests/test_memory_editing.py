@@ -257,11 +257,11 @@ def test_a_corrected_transcript_is_not_transcribed_over(make_recording, client):
 def test_an_edit_may_not_grow_past_the_tier_cap(make_text_memory, client):
     rec = make_text_memory("alice", "Short.")
 
-    over = _patch(client, "alice", rec["id"], transcript="a" * 1001)
+    over = _patch(client, "alice", rec["id"], transcript="a" * 2001)
 
     assert over.status_code == 413
-    assert over.json()["detail"] == {"error": "text_too_long", "limit": 1000, "tier": "free"}
-    assert _patch(client, "alice", rec["id"], transcript="a" * 1000).status_code == 200
+    assert over.json()["detail"] == {"error": "text_too_long", "limit": 2000, "tier": "free"}
+    assert _patch(client, "alice", rec["id"], transcript="a" * 2000).status_code == 200
 
 
 def test_a_memory_already_over_the_cap_can_still_be_corrected(client):

@@ -131,37 +131,60 @@ class Settings(BaseSettings):
     cors_origins: str = "*"
 
     # Entitlements ----------------------------------------------------------
-    # How long a typed memory may be, by tier. Settings rather than constants so
-    # the cap can be retuned from the Cloud Run env without a code deploy — the
-    # right knob to have while we are still learning what people actually type.
-    text_max_chars_free: int = 1000
+    # The plans the pricing page sells (site/index.html, #pricing): Basic is the
+    # `free` tier here, Premium is `premium`. Settings rather than constants so a
+    # cap can be retuned from the Cloud Run env without a code deploy. Keep these
+    # and the pricing table in step — the README in site/ says the same.
+
+    # How long a typed memory may be, by tier.
+    text_max_chars_free: int = 2000
     text_max_chars_premium: int = 10000
 
     # How many journals a tier may keep. Free is a ceiling rather than a wall so
     # people learn what journals are for before they hit it; going over the free
     # limit (by lapsing from premium) never deletes anything, it only blocks
     # creating more.
-    journals_max_free: int = 2
+    journals_max_free: int = 3
     journals_max_premium: int = 20
 
-    # How many *voice* memories a tier may create per calendar month. Typed
-    # memories are deliberately not metered: the cap exists because transcribing
-    # and enriching audio costs real money per minute, and typing costs nothing —
-    # the lever on typed memories is `text_max_chars_*` above.
-    recordings_per_month_free: int = 10
-    recordings_per_month_premium: int = 100
+    # Every "per month" allowance below is per billing cycle: a month long,
+    # starting on the day of the month the account signed up (UTC), so each
+    # account resets on its own day — see `services.stats.cycle_start`.
+
+    # How many *voice* memories a tier may create per month.
+    # Transcribing and enriching audio is the most expensive thing one memory
+    # can cost.
+    recordings_per_month_free: int = 25
+    recordings_per_month_premium: int = 50
+
+    # How many *typed* memories a tier may create per calendar month. Cheaper
+    # than voice — no transcription — but every one is still an enrichment call
+    # and an embedding, so it is metered too.
+    written_memories_per_month_free: int = 50
+    written_memories_per_month_premium: int = 100
 
     # How long one recording may be. The app stops the recorder at this number;
     # the API rejects anything over it, which is the backstop for a client that
     # did not.
-    recording_max_seconds_free: int = 60
+    recording_max_seconds_free: int = 180
     recording_max_seconds_premium: int = 600
 
-    # How long one spoken conversation may last before the server hangs up.
-    # Per conversation, not per month: it bounds a single open Gemini Live socket,
-    # which is the thing that costs money while it is held.
+    # Spoken recall (Gemini Live), in seconds of conversation per month. Each
+    # conversation is also capped on its own (below): the Live API re-bills the
+    # whole conversation so far on every turn, so one long call costs far more
+    # than the same minutes spread over several short ones.
+    voice_recall_seconds_per_month_free: int = 900
+    voice_recall_seconds_per_month_premium: int = 1800
+
+    # How long one spoken conversation may last before the server hangs up, on
+    # top of the monthly allowance — whichever runs out first ends the call.
     voice_session_max_seconds_free: int = 600
-    voice_session_max_seconds_premium: int = 3600
+    voice_session_max_seconds_premium: int = 600
+
+    # Typed recall: questions asked on the Recall screen, one turn being one
+    # question and its answer, per month.
+    text_recalls_per_month_free: int = 50
+    text_recalls_per_month_premium: int = 150
 
     # How long after it is saved a memory's title and words can still be changed.
     # The same for every tier: it is not something to sell, it is what keeps a

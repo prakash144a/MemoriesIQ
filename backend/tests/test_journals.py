@@ -99,13 +99,14 @@ def test_touching_another_users_journal_is_a_404(client):
 # -- the tier ceiling ---------------------------------------------------------
 
 
-def test_free_stops_at_two_journals(client):
+def test_free_stops_at_three_journals(client):
     make_journal(client, "u1", "Travel")
     make_journal(client, "u1", "Politics")
+    make_journal(client, "u1", "Garden")
 
     resp = client.post("/journals", json={"name": "Sports"}, headers=auth("u1"))
     assert resp.status_code == 403
-    assert resp.json()["detail"] == {"error": "journal_limit", "limit": 2, "tier": "free"}
+    assert resp.json()["detail"] == {"error": "journal_limit", "limit": 3, "tier": "free"}
 
 
 def test_premium_continues_past_the_free_ceiling(client):
@@ -116,7 +117,7 @@ def test_premium_continues_past_the_free_ceiling(client):
 
 
 def test_the_profile_reports_the_ceiling_and_tracks_a_tier_change(client):
-    assert client.get("/profile", headers=auth("u1")).json()["journals_max"] == 2
+    assert client.get("/profile", headers=auth("u1")).json()["journals_max"] == 3
     set_tier("u1", "premium")
     assert client.get("/profile", headers=auth("u1")).json()["journals_max"] == 20
 

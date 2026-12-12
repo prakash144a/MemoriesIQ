@@ -180,11 +180,13 @@ def test_the_handshake_states_the_time_limit(client):
         assert ws.receive_json()["limit_sec"] == 600
 
 
-def test_premium_is_told_a_longer_one(client):
+def test_premium_is_capped_per_conversation_too(client):
+    """Premium buys more minutes a month, not longer calls: the Live API re-bills
+    the whole conversation on every turn, so length is capped for everyone."""
     set_tier("alice", "premium")
     with client.websocket_connect(ws_url("alice")) as ws:
         ws.send_json({"type": "audio_start"})
-        assert ws.receive_json()["limit_sec"] == 3600
+        assert ws.receive_json()["limit_sec"] == 600
 
 
 def test_the_call_is_ended_when_the_time_runs_out(client, monkeypatch):

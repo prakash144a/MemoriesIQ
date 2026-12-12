@@ -28,6 +28,7 @@ from app.api.routers import (
     recalls,
     recordings,
     uploads,
+    usage,
 )
 from app.api.routers import (
     settings as settings_router,
@@ -110,6 +111,7 @@ def create_app() -> FastAPI:
     app.include_router(memories.router, dependencies=signed_in)
     app.include_router(settings_router.router, dependencies=signed_in)
     app.include_router(account.router, dependencies=signed_in)
+    app.include_router(usage.router, dependencies=signed_in)
     # Not gated: this router *is* how a device gets a session. `/auth/logout`
     # carries the gate on its own route.
     app.include_router(auth.router)

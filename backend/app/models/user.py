@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from enum import Enum
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    from app.services.stats import MonthlyUsage
 
 # Deliberately permissive, and not pydantic's EmailStr — that needs the
 # email-validator package, which isn't a dependency. Real validation is the OTP:
@@ -118,14 +122,29 @@ class UserStats(BaseModel):
 
     recordings_count: int = 0
 
-    # The monthly voice quota's meter. Two fields rather than a map keyed by
-    # month: a quota nobody can look back at does not need a history, and one
-    # counter beside the month it belongs to makes the roll-over a comparison
-    # instead of a cleanup job. `usage_month` is "YYYY-MM" in UTC; a value that
-    # is not the current month means the count is stale and reads as zero (see
-    # `services.stats.voice_recordings_in_month`).
+    # The monthly meters. Counters beside the one month they belong to rather
+    # than a map keyed by month: a quota nobody can look back at does not need a
+    # history, and the roll-over becomes a comparison instead of a cleanup job.
+    # `usage_month` names the billing cycle — its start date, "YYYY-MM-DD", cycles
+    # running monthly from `signup_day` — and is shared by every monthly counter.
+    # A value that is not the current cycle (including a "YYYY-MM" written before
+    # cycles followed the signup day) means they are all stale and read as zero
+    # (see `services.stats.monthly_usage`).
     usage_month: str = ""
     voice_recordings_this_month: int = 0
+    written_memories_this_month: int = 0
+    text_recalls_this_month: int = 0
+    voice_recall_seconds_this_month: float = 0.0
+
+    # Lifetime totals for the usage screen. Never decremented: they count what
+    # was created or asked, not what is still kept (`recordings_count` is that).
+    # Accounts older than these fields start from a one-time backfill — see
+    # `lifetime_backfilled` and `api.routers.usage`.
+    voice_recordings_total: int = 0
+    written_memories_total: int = 0
+    text_recalls_total: int = 0
+    voice_recall_seconds_total: float = 0.0
+    lifetime_backfilled: bool = False
 
     total_duration_sec: float = 0.0
     # High-water mark: the longest recording ever made, never decremented on
@@ -297,6 +316,15 @@ class ProfileView(BaseModel):
     recordings_used_this_month: int = 0
     recordings_month_resets_on: date | None = None
 
+    # The other monthly allowances, with what is spent, for the same reason: the
+    # app refuses a typed memory or a question before sending it.
+    written_memories_per_month: int = 0
+    written_memories_used_this_month: int = 0
+    text_recalls_per_month: int = 0
+    text_recalls_used_this_month: int = 0
+    voice_recall_sec_per_month: int = 0
+    voice_recall_sec_used_this_month: int = 0
+
     # Seconds. The recorder stops itself at `recording_max_sec` and voice mode
     # counts down `voice_session_max_sec`, so both have to be known up front.
     recording_max_sec: int = 0
@@ -316,6 +344,7 @@ class ProfileView(BaseModel):
         profile: UserProfile | None,
         tier: UserTier = UserTier.free,
         recordings_used_this_month: int = 0,
+        usage: MonthlyUsage | None = None,
     ) -> ProfileView:
         # Imported here rather than at module scope: `core.entitlements` reads
         # settings and imports this module for `UserTier`.
@@ -325,17 +354,29 @@ class ProfileView(BaseModel):
             max_recording_seconds,
             max_recordings_per_month,
             max_text_chars,
+            max_text_recalls_per_month,
+            max_voice_recall_seconds_per_month,
             max_voice_session_seconds,
+            max_written_memories_per_month,
         )
-        from app.services.stats import month_resets_on
+        from app.services.stats import empty_usage
 
+        usage = usage or empty_usage()
+        if recordings_used_this_month and not usage.voice_recordings:
+            usage = replace(usage, voice_recordings=recordings_used_this_month)
         limits = {
             "tier": tier,
             "text_max_chars": max_text_chars(tier),
             "journals_max": max_journals(tier),
             "recordings_per_month": max_recordings_per_month(tier),
-            "recordings_used_this_month": recordings_used_this_month,
-            "recordings_month_resets_on": month_resets_on(),
+            "recordings_used_this_month": usage.voice_recordings,
+            "recordings_month_resets_on": usage.resets_on,
+            "written_memories_per_month": max_written_memories_per_month(tier),
+            "written_memories_used_this_month": usage.written_memories,
+            "text_recalls_per_month": max_text_recalls_per_month(tier),
+            "text_recalls_used_this_month": usage.text_recalls,
+            "voice_recall_sec_per_month": max_voice_recall_seconds_per_month(tier),
+            "voice_recall_sec_used_this_month": int(usage.voice_recall_seconds),
             "recording_max_sec": max_recording_seconds(tier),
             "voice_session_max_sec": max_voice_session_seconds(tier),
             "edit_window_days": edit_window_days(),

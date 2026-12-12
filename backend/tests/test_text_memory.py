@@ -63,17 +63,17 @@ def test_empty_text_is_refused(client):
 # -- entitlements ----------------------------------------------------------
 
 
-def test_free_tier_is_capped_at_1000_chars(client):
+def test_free_tier_is_capped_at_2000_chars(client):
     at_limit = client.post(
-        "/recordings/text", json={"text": "a" * 1000}, headers=auth("alice")
+        "/recordings/text", json={"text": "a" * 2000}, headers=auth("alice")
     )
     assert at_limit.status_code == 201
 
-    over = client.post("/recordings/text", json={"text": "a" * 1001}, headers=auth("alice"))
+    over = client.post("/recordings/text", json={"text": "a" * 2001}, headers=auth("alice"))
     assert over.status_code == 413
     detail = over.json()["detail"]
     assert detail["error"] == "text_too_long"
-    assert detail["limit"] == 1000
+    assert detail["limit"] == 2000
     assert detail["tier"] == "free"
 
 
@@ -93,7 +93,7 @@ def test_premium_tier_is_capped_at_10000_chars(client):
 
 def test_the_cap_is_measured_after_trimming(client):
     """Leading/trailing whitespace is stripped before storing, so it must not count."""
-    padded = "  " + "a" * 1000 + "  "
+    padded = "  " + "a" * 2000 + "  "
     assert client.post(
         "/recordings/text", json={"text": padded}, headers=auth("alice")
     ).status_code == 201
@@ -110,7 +110,7 @@ def test_one_users_premium_does_not_raise_anothers_cap(client):
 def test_profile_reports_the_tier_and_cap(client):
     free = client.get("/profile", headers=auth("alice")).json()
     assert free["tier"] == "free"
-    assert free["text_max_chars"] == 1000
+    assert free["text_max_chars"] == 2000
 
     set_tier("alice", "premium")
     premium = client.get("/profile", headers=auth("alice")).json()
