@@ -1,12 +1,25 @@
 /* MemoriesIQ marketing site.
    Deliberately hand-written and dependency-free: this page exists to convert
    paid-ad clicks, so first paint matters more than authoring convenience. No
-   framework, no webfont request, no build step — and no image files either:
-   every illustration on the page is CSS and inline SVG, so the whole site is
-   two requests with nothing left to download.
+   framework, no build step — and no image files either: every illustration
+   on the page is CSS and inline SVG. The one extra download is the typeface,
+   Bricolage Grotesque: self-hosted (no visitor's address goes to a font CDN),
+   latin subset only, preloaded, and `font-display: swap`, so text paints in
+   the system font first and nothing waits on it.
 
    Versioned filename because hosting serves stylesheets `immutable` for a
    year; a new look needs a new URL. */
+
+/* Variable in weight (400–700) and optical size: headings get the tighter,
+   more characterful large-size cut automatically. Versioned filename because,
+   like the stylesheet, it is served `immutable`. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("bricolage-grotesque.v1.woff2") format("woff2");
+}
 
 :root {
   --sage: #40835a;
@@ -65,8 +78,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--body);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+  font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
   font-size: 17px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
@@ -77,9 +90,19 @@ h1,
 h2,
 h3 {
   color: var(--ink);
+  font-weight: 650;
   line-height: 1.15;
   margin: 0 0 0.5em;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.025em;
+}
+
+/* The display-ish bits outside the headings share their weight and tracking. */
+.brand,
+.col-price,
+.rotator,
+.screen-title {
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
 
 h1 {
@@ -132,6 +155,31 @@ header {
   }
 }
 
+/* The home page's header is the hero's own near-black in both themes, so at
+   the top it runs straight on into the hero instead of sitting on it as a pale
+   bar. Solid rather than glass: the header sits above the hero, not over it,
+   so any translucency shows the white page behind and turns it grey. The legal
+   pages have no hero and keep the plain header. */
+header.on-dark {
+  background: #060a08;
+  backdrop-filter: none;
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+header.on-dark .brand {
+  color: #f2f6f3;
+}
+
+header.on-dark .nav a {
+  color: rgba(242, 246, 243, 0.74);
+}
+
+header.on-dark .nav a:hover {
+  color: #ffffff;
+}
+
+
+
 .bar {
   display: flex;
   align-items: center;
@@ -147,6 +195,15 @@ header {
   color: var(--ink);
   text-decoration: none;
   font-size: 1.1rem;
+}
+
+/* "IQ" in the wordmark takes the gold accent (wrapped with "Memories" in one
+   span so the flex gap beside the mark does not split the name), so the name reads as two parts:
+   the memories, and the intelligence over them. --gold flips with the theme
+   on its own. As part of a logotype it is exempt from the text-contrast rule
+   that keeps --gold off body copy elsewhere on the page. */
+.brand .iq {
+  color: var(--gold);
 }
 
 /* The app icon itself, inlined rather than linked so the site keeps its
@@ -209,18 +266,47 @@ header {
 }
 
 /* -- hero ------------------------------------------------------------
-   Full-bleed and dark, because it is the app's own capture ground. The
-   emotional claim lands harder against the colour someone will actually
-   be sitting inside while they record. */
+   "Grid glow": near-black in both themes, a sage spotlight behind the phone
+   with a touch of gold above it, and a faint dot grid that fades out towards
+   the edges. The grid is one dot drawn as an inline SVG and tiled, so it adds
+   no request, and it stays sharp at any pixel density. */
 
 .hero {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   background:
-    radial-gradient(90% 70% at 72% 18%, rgba(64, 131, 90, 0.5), transparent 62%),
-    radial-gradient(120% 100% at 20% 0%, var(--immersive-top), var(--immersive-bottom) 72%);
+    radial-gradient(34% 44% at 72% 50%, rgba(79, 154, 108, 0.45), transparent 70%),
+    radial-gradient(22% 26% at 82% 30%, rgba(224, 180, 87, 0.16), transparent 70%),
+    #060a08;
   color: #d6e5da;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='1.1' fill='%23ffffff' fill-opacity='0.22'/%3E%3C/svg%3E")
+    0 0 / 28px 28px repeat;
+  -webkit-mask-image: radial-gradient(70% 80% at 62% 45%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(70% 80% at 62% 45%, #000 20%, transparent 78%);
+}
+
+/* Stacked on a phone the phone sits under the copy, so the light follows it. */
+@media (max-width: 900px) {
+  .hero {
+    background:
+      radial-gradient(60% 34% at 50% 74%, rgba(79, 154, 108, 0.45), transparent 70%),
+      radial-gradient(40% 20% at 70% 62%, rgba(224, 180, 87, 0.14), transparent 70%),
+      #060a08;
+  }
+  .hero::before {
+    -webkit-mask-image: radial-gradient(90% 70% at 50% 55%, #000 20%, transparent 80%);
+    mask-image: radial-gradient(90% 70% at 50% 55%, #000 20%, transparent 80%);
+  }
 }
 
 .hero-grid {
@@ -242,9 +328,9 @@ header {
 
 /* The two words the whole promise turns on. Gold rather than the --gold token
    because the hero is dark in both themes, and the light-theme token (#c08a2c)
-   is too dark to read against it — this is the app's goldLight instead. */
+   is too dark to read against it — a paler gold that glows on near-black. */
 .hero h1 em {
-  color: #e0b457;
+  color: #f0cb85;
   font-style: normal;
 }
 
@@ -327,8 +413,9 @@ header {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--sage-light);
-  background: rgba(131, 190, 155, 0.12);
-  border: 1px solid rgba(131, 190, 155, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(14px) saturate(140%);
   padding: 7px 15px;
   border-radius: 999px;
   margin-bottom: 26px;
@@ -410,64 +497,103 @@ header {
   color: #9db3a4;
 }
 
+/* Bento: the capture screen on the left, spanning both rows, and two glass
+   tiles stacked beside it — what the app brings back on its own, and what it
+   answers when asked. One look at the first screen shows all three things the
+   product does. */
 .hero-stage {
-  position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 250px 230px;
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
   justify-content: center;
 }
 
-/* Dated fragments drifting around the phone: the memories the app is
-   already holding, waiting to be asked for. */
-.mote {
-  position: absolute;
-  border: 1px solid rgba(131, 190, 155, 0.24);
-  border-radius: 12px;
-  padding: 10px 14px;
-  font-size: 0.78rem;
-  line-height: 1.35;
-  color: #dbe8de;
-  max-width: 200px;
-  animation: drift 9s ease-in-out infinite;
-  z-index: 5;
-  background: rgba(23, 40, 30, 0.82);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.85);
+.hero-stage .phone {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 250px;
 }
 
-.mote b {
-  display: block;
-  color: var(--sage-light);
-  font-size: 0.68rem;
+.bento-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  border-radius: 22px;
+  padding: 18px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #d6e5da;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.bento-tile p {
+  margin: 0;
+}
+
+.bento-today {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.bento-ask {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.bento-label {
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-bottom: 2px;
+  color: var(--sage-light);
 }
 
-.mote-1 {
-  top: 5%;
-  left: -8%;
-  animation-delay: -1s;
-}
-.mote-2 {
-  top: 46%;
-  right: -4%;
-  animation-delay: -4s;
-}
-.mote-3 {
-  bottom: 8%;
-  left: 2%;
-  animation-delay: -6.5s;
+.bento-text {
+  color: #f2f6f3;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  font-weight: 500;
 }
 
-@keyframes drift {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-11px);
-  }
+/* Same paler gold as the headline: the hero is dark in both themes. */
+.bento-star {
+  margin-top: auto;
+  color: #f0cb85;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.bento-me {
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 8px 11px;
+  border-radius: 14px 14px 4px 14px;
+  background: #40835a;
+  color: #ffffff;
+}
+
+.bento-ai {
+  max-width: 95%;
+  padding: 8px 11px;
+  border-radius: 14px 14px 14px 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e7f0e9;
+}
+
+.bento-cite {
+  align-self: flex-start;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(131, 190, 155, 0.16);
+  color: var(--sage-light);
 }
 
 @media (max-width: 900px) {
@@ -482,23 +608,23 @@ header {
     margin-left: auto;
     margin-right: auto;
   }
-  .cta-row {
+  .cta-row,
+  .hero .stores {
     justify-content: center;
   }
-  .mote-1 {
-    left: -1%;
+  /* Stacked: the phone, then the two tiles under it, all one column wide. */
+  .hero-stage {
+    grid-template-columns: minmax(0, 300px);
+    grid-template-rows: auto;
   }
-  .mote-2 {
-    right: -1%;
+  .hero-stage .phone {
+    grid-row: auto;
+    margin: 0 auto;
   }
-  .mote-3 {
-    left: 1%;
-  }
-}
-
-@media (max-width: 600px) {
-  .mote {
-    display: none;
+  .bento-today,
+  .bento-ask {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 
@@ -1419,8 +1545,9 @@ footer {
 
 /* On the hero's dark ground the light tokens do not apply. */
 .hero .store {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.13);
   background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(140%);
   color: #fff;
 }
 
@@ -1537,6 +1664,25 @@ footer {
   margin-top: 6px;
   font-size: 0.78rem;
   color: var(--body);
+}
+
+/* Basic's list price, struck through beside "Free" for the first three months.
+   Hidden from screen readers, which hear the sr-only sentence instead: a
+   strikethrough is not announced, so "$4.99 Free" would read as nonsense. */
+.col-was {
+  margin-right: 0.3em;
+  font-size: 0.6em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--body);
+  text-decoration-thickness: 2px;
+  vertical-align: 0.18em;
+}
+
+/* Shared features sit above, differing limits below; a firmer rule marks the
+   point where the plans part ways. */
+.plan-table .plan-split > * {
+  border-top: 2px solid var(--border);
 }
 
 /* -- the cells -- */

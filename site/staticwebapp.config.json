@@ -29,7 +29,8 @@
   "mimeTypes": {
     ".css": "text/css",
     ".html": "text/html",
-    ".svg": "image/svg+xml"
+    ".svg": "image/svg+xml",
+    ".woff2": "font/woff2"
   },
   "responseOverrides": {
     "404": {

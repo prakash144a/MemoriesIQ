@@ -6,20 +6,21 @@
 <title>MemoriesIQ — your life, in your own voice</title>
 <meta name="description" content="Speak or write a moment and MemoriesIQ keeps it forever. Years later, just ask — out loud or by chat — and it finds the memories that answer you, in your own words. Private by design.">
 <link rel="canonical" href="https://memoriesiq.nativemindsai.com/">
-<meta name="theme-color" content="#0f1613">
+<meta name="theme-color" content="#060a08">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MemoriesIQ — your life, in your own voice">
 <meta property="og:description" content="Speak or write a moment and MemoriesIQ keeps it forever. Later, just ask — and an AI recalls the memories that answer you.">
 <meta property="og:url" content="https://memoriesiq.nativemindsai.com/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0.75' y2='1'%3E%3Cstop offset='0' stop-color='%234f9a6c'/%3E%3Cstop offset='0.46' stop-color='%2340835a'/%3E%3Cstop offset='1' stop-color='%232b5c40'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14.4000' fill='url(%23g)'/%3E%3Ccircle cx='32.0000' cy='32.0000' r='16.2688' fill='none' stroke='%23ffffff' stroke-width='2.9760'/%3E%3Ccircle cx='32.0000' cy='32.0000' r='11.1104' fill='none' stroke='%23f0cb85' stroke-width='2.9760'/%3E%3Ccircle cx='32.0000' cy='32.0000' r='3.5712' fill='%23ffffff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.v5.css">
+<link rel="preload" href="bricolage-grotesque.v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.v6.css">
 </head>
 <body>
 
-<header>
+<header class="on-dark">
   <div class="wrap bar">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>MemoriesIQ</a>
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span>Memories<span class="iq">IQ</span></span></a>
     <nav class="nav">
       <a href="#capture">Capture</a>
       <a href="#recall">Recall</a>
@@ -62,7 +63,7 @@
           <a class="cta" href="https://app.memoriesiq.nativemindsai.com">Sign up or sign in</a>
           <a class="cta-ghost" href="#capture">See how it feels &rsaquo;</a>
         </div>
-        <span class="cta-note">Free while in early access.</span>
+        <span class="cta-note">Basic is free for your first 3 months.</span>
         <div class="stores">
           <span class="store">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -83,11 +84,7 @@
       </div>
 
       <div class="hero-stage">
-        <!-- Fragments of a life the app is already holding. -->
-        <div class="mote mote-1"><b>12 Mar 2019</b>Appa telling the bus story again, laughing before the end</div>
-        <div class="mote mote-2"><b>7 Aug 2021</b>Meera's first full sentence, from the back seat</div>
-        <div class="mote mote-3"><b>Tonight</b>The kitchen, the rain, nothing special at all</div>
-
+        <!-- Bento: the capture screen, then two tiles beside it. -->
         <!-- The capture screen, built in markup rather than screenshotted. -->
         <div class="phone" role="img" aria-label="The MemoriesIQ capture screen: a glowing microphone button with a live waveform beneath it, recording a memory dated today.">
           <div class="screen screen-dark">
@@ -119,6 +116,21 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Two more things the app does, beside the capture screen: what it
+             brings back on its own, and what it answers when asked. The text is
+             the same as the Rediscover and Recall mockups further down. -->
+        <div class="bento-tile bento-today">
+          <div class="bento-label">On this day · 1 year ago</div>
+          <p class="bento-text">First morning in the new place. No curtains yet, so the sun woke everyone at six.</p>
+          <div class="bento-star"><span aria-hidden="true">&#9733;</span> Milestone</div>
+        </div>
+        <div class="bento-tile bento-ask">
+          <div class="bento-label">Ask your memories</div>
+          <p class="bento-me">When did we actually move house?</p>
+          <p class="bento-ai">A Saturday in April 2021 — the van was two hours late.</p>
+          <span class="bento-cite">17 Apr 2021</span>
         </div>
       </div>
     </div>
@@ -437,59 +449,48 @@
        the privacy band immediately after answers the objection the price
        raises ("I am paying to hand you my whole life?").
 
-       A comparison table rather than two cards, because the honest story here
-       is how *little* separates the tiers — ten of the sixteen rows are
-       identical, and that is the argument, not a weakness to hide. A blank
+       A comparison table rather than two cards. What both plans share comes
+       first, every row a tick; what differs comes after, with real numbers,
+       so the reader sees the whole product before the part they pay more for. A blank
        cell means no; it is left genuinely empty rather than crossed out, with
        the "not included" carried in a screen-reader-only span.
 
-       The five numbered rows are the real product difference, so they are given
-       actual numbers rather than ticks. Every one of them is enforced by the
-       API, and the copy here has to keep saying what the server actually does —
-       see `backend/app/core/entitlements.py`. -->
+       The numbered rows are the real product difference, so they are given
+       actual numbers rather than ticks. They must match what the API enforces
+       — see `backend/app/core/entitlements.py` and the README's pricing note. -->
   <section id="pricing">
     <div class="wrap">
       <div class="section-head mid">
-        <h2>Free for the part that matters. Forever.</h2>
+        <h2>Start free. Keep every moment.</h2>
         <p>
-          Writing your life down and asking it questions costs nothing, with no trial
-          clock and no card. Premium raises five limits &mdash; how much you can record,
-          for how long, and how long you can talk to it &mdash; and adds export.
+          Basic is free for your first three months, then $4.99 a month. Premium is
+          $9.99 a month: it raises seven limits &mdash; how much you can write and record,
+          for how long, and how much you can ask &mdash; and adds export.
         </p>
       </div>
 
       <div class="plan-table-wrap">
         <table class="plan-table">
           <caption class="sr-only">
-            Feature comparison between the free and premium plans. An empty cell means
+            Feature comparison between the Basic and Premium plans. An empty cell means
             the feature is not included in that plan.
           </caption>
           <thead>
             <tr>
               <th scope="col"><span class="sr-only">Feature</span></th>
               <th scope="col" class="col-plan">
-                <span class="col-name">Free</span>
-                <span class="col-price">$0</span>
-                <span class="col-per">forever</span>
+                <span class="col-name">Basic</span>
+                <span class="col-price"><s class="col-was" aria-hidden="true">$4.99</s><span class="sr-only">Normally $4.99 a month, </span>Free</span>
+                <span class="col-per">for your first 3 months,<br>then $4.99 per month</span>
               </th>
               <th scope="col" class="col-plan paid">
                 <span class="col-name">Premium</span>
-                <span class="col-price">$4.99</span>
-                <span class="col-per">per month &middot; or $39 a year</span>
+                <span class="col-price">$9.99</span>
+                <span class="col-per">per month</span>
               </th>
             </tr>
           </thead>
           <tbody>
-          <tr>
-            <th scope="row">Every memory kept for as long as you keep the account</th>
-            <td class="plan-cell yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
-            <td class="plan-cell paid yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Unlimited written memories</th>
-            <td class="plan-cell yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
-            <td class="plan-cell paid yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
-          </tr>
           <tr>
             <th scope="row">Speak or write in any language</th>
             <td class="plan-cell yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
@@ -497,11 +498,6 @@
           </tr>
           <tr>
             <th scope="row">Back-date a memory to the day it really happened</th>
-            <td class="plan-cell yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
-            <td class="plan-cell paid yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Ask out loud or by chat, every answer cited to a date</th>
             <td class="plan-cell yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
             <td class="plan-cell paid yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
           </tr>
@@ -516,7 +512,7 @@
             <td class="plan-cell paid yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
           </tr>
           <tr>
-            <th scope="row">Insights over any stretch, from a day to a lifetime</th>
+            <th scope="row">Generate insights over timelines</th>
             <td class="plan-cell yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
             <td class="plan-cell paid yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
           </tr>
@@ -530,29 +526,39 @@
             <td class="plan-cell yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
             <td class="plan-cell paid yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span class="sr-only">Included</span></td>
           </tr>
-          <tr>
-            <th scope="row">Voice memories a month</th>
-            <td class="plan-cell val">10</td>
+          <tr class="plan-split">
+            <th scope="row">Written memories per month</th>
+            <td class="plan-cell val">50</td>
             <td class="plan-cell paid val">100</td>
           </tr>
           <tr>
+            <th scope="row">Voice memories per month</th>
+            <td class="plan-cell val">25</td>
+            <td class="plan-cell paid val">50</td>
+          </tr>
+          <tr>
             <th scope="row">How long one recording can be</th>
-            <td class="plan-cell val">1 minute</td>
+            <td class="plan-cell val">3 minutes</td>
             <td class="plan-cell paid val">10 minutes</td>
           </tr>
           <tr>
-            <th scope="row">How long one voice conversation can be</th>
-            <td class="plan-cell val">10 minutes</td>
-            <td class="plan-cell paid val">1 hour</td>
+            <th scope="row">Voice recall conversation minutes per month</th>
+            <td class="plan-cell val">15 minutes</td>
+            <td class="plan-cell paid val">30 minutes</td>
           </tr>
           <tr>
-            <th scope="row">How long a typed memory can be</th>
-            <td class="plan-cell val">1,000 characters</td>
+            <th scope="row">Text recall conversation turns per month</th>
+            <td class="plan-cell val">50</td>
+            <td class="plan-cell paid val">150</td>
+          </tr>
+          <tr>
+            <th scope="row">Maximum characters in typed memories</th>
+            <td class="plan-cell val">2,000 characters</td>
             <td class="plan-cell paid val">10,000 characters</td>
           </tr>
           <tr>
             <th scope="row">How many journals you can keep</th>
-            <td class="plan-cell val">2</td>
+            <td class="plan-cell val">3</td>
             <td class="plan-cell paid val">20</td>
           </tr>
           <tr>
@@ -564,7 +570,7 @@
           <tfoot>
             <tr>
               <td></td>
-              <td class="plan-cell"><span class="plan-cta">Free in early access</span></td>
+              <td class="plan-cell"><span class="plan-cta">3 months free</span></td>
               <td class="plan-cell paid"><span class="plan-cta">Coming soon &mdash; invite-only</span></td>
             </tr>
           </tfoot>
@@ -575,8 +581,8 @@
         Nothing you record is ever held hostage by a plan. Every limit is checked when
         you create something new, never afterwards &mdash; so if premium lapses, every
         journal and every memory you already have stays open, readable and searchable.
-        The monthly count covers voice only, and writing a memory is always free: running
-        out of recordings never leaves you unable to keep a moment.
+        Written and voice memories are counted separately, so running out of recordings
+        never stops you writing a moment down.
       </p>
     </div>
   </section>
@@ -691,22 +697,26 @@
       <details>
         <summary>Is it free?</summary>
         <p>
-          Writing, asking and rediscovering are free forever, with no cap on how many
-          memories you write &mdash; see <a href="#pricing">pricing</a>. Premium ($4.99 a
-          month, or $39 a year) raises five limits: 100 voice memories a month instead of
-          10, recordings of 10 minutes instead of 1, voice conversations of an hour instead
-          of 10 minutes, typed memories of 10,000 characters instead of 1,000, and 20
-          journals instead of 2. There is no way to buy it yet; during early access it is
-          granted by invitation, and everything else is free to everyone.
+          Basic is free for your first three months, then $4.99 a month. It covers
+          writing, asking and rediscovering &mdash; see <a href="#pricing">pricing</a>.
+          Premium ($9.99 a month) raises seven limits: 100 written memories a month instead
+          of 50, 50 voice memories a month instead of 25, recordings of 10 minutes
+          instead of 3, 30 minutes of voice recall conversation a month instead of 15,
+          150 text recall turns a month instead of 50 (a turn is one question and its
+          answer), typed memories of 10,000 characters instead of 2,000, and 20 journals
+          instead of 3.
+          There is no way to buy either plan yet; during early access Premium is granted
+          by invitation.
         </p>
       </details>
 
       <details>
         <summary>What happens when I run out of recordings for the month?</summary>
         <p>
-          Writing a memory still works, without a limit, so a moment worth keeping is never
-          lost to a plan &mdash; you just cannot record your voice again until the count
-          resets on the first of the month. The app shows how many you have left before you
+          Writing a memory still works &mdash; written memories have their own monthly
+          count &mdash; so a moment worth keeping is not lost to a plan; you just cannot
+          record your voice again until your allowances reset &mdash; on the same day each
+          month, the day you signed up. The app shows how many you have left before you
           start, rather than stopping you once you have already spoken.
         </p>
       </details>
@@ -717,7 +727,7 @@
           Nothing. Every premium limit is checked only when you create something new, so
           lapsing never deletes or locks a journal you already keep, shortens a recording
           you already made, or truncates a memory you already wrote. You would simply not
-          be able to add a third journal until you were back under the free ceiling.
+          be able to add a fourth journal until you were back under the Basic ceiling.
         </p>
       </details>
 

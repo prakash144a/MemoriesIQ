@@ -1,7 +1,8 @@
 # MemoriesIQ marketing site
 
 Hand-written static HTML and CSS. No build step, no toolchain, no dependencies — and no image
-files: every illustration on the page is CSS and inline SVG, so the whole site is two requests.
+files: every illustration on the page is CSS and inline SVG, so the whole site is the page, one
+stylesheet and one font file.
 That includes the favicon and the header mark, which are the app icon inlined as a data URI rather
 than a linked file — **do not hand-edit either**; they come from
 `tools/branding/generate_icons.py`, which prints the URI it wants inlined and writes the Android
@@ -18,7 +19,7 @@ index.html      hero · the forgetting panel · four feature showcases ·
                 how it works · pricing · privacy · FAQ · CTA
 privacy.html    REQUIRED before the app can be listed on Google Play
 terms.html
-styles.v5.css   one file, theme-aware via prefers-color-scheme
+styles.v6.css   one file, theme-aware via prefers-color-scheme
 ```
 
 ## The illustrations
@@ -28,28 +29,43 @@ the same parts the app uses (`.seg` for Write/Speak, `.orb`, `.wave`, `.bubble`,
 costs nothing to download, stays sharp at any pixel density, and follows the visitor's colour
 scheme. It also means they drift from the real app silently — **when a screen changes in
 `app/lib/src/features/`, check the matching mockup here**, because nothing will fail if you don't.
+The hero's two bento tiles ("On this day" and "Ask your memories") reuse lines from the Rediscover
+and Recall mockups further down the page; change them together.
 
 Colours are copied from `app/lib/src/core/tokens.dart`. Keep the two in step; sage, gold and the
 immersive capture gradient are the whole brand.
 
+The typeface is **Bricolage Grotesque** (`bricolage-grotesque.v1.woff2`, ~78 KB, latin subset,
+variable weight and optical size), self-hosted rather than loaded from Google Fonts so a visit sends
+nobody's address to a third party. It is preloaded from every page and uses `font-display: swap`, so
+text paints in the system font first. SIL Open Font License, which allows self-hosting. Replacing it
+means a new filename, since fonts are served `immutable` like the stylesheet.
+
 Everything animates for feel and nothing animates for meaning, so `prefers-reduced-motion` switches
 all of it off in one rule at the bottom of the stylesheet. Keep it that way.
 
-Stylesheet filenames are versioned (`styles.v5.css`) because hosting serves CSS `immutable` for a
+Stylesheet filenames are versioned (`styles.v6.css`) because hosting serves CSS `immutable` for a
 year — a redesign needs a new URL or returning visitors keep the old one.
 
 ## Pricing and the store badges
 
-The two plans in `#pricing` are not marketing invention — they are the entitlements the backend
-actually enforces, in `backend/app/core/entitlements.py` and the `MEMORIESIQ_TEXT_MAX_CHARS_*` /
+The two plans in `#pricing` are **Basic** (the backend's `free` tier) and **Premium**. Their limits
+must be the entitlements the backend actually enforces, in `backend/app/core/entitlements.py` and the `MEMORIESIQ_TEXT_MAX_CHARS_*` /
 `MEMORIESIQ_JOURNALS_MAX_*` settings. **If those numbers move, move them here too**; a pricing table
 that disagrees with the server is the one piece of copy on this site that can lose a chargeback.
+The numbers in the table (Basic / Premium: 50 / 100 written and 25 / 50 voice memories a month,
+3 / 10-minute recordings, 15 / 30 voice-recall minutes and 50 / 150 text-recall turns a month,
+2,000 / 10,000-character typed memories, 3 / 20 journals) are the `*_free` / `*_premium` defaults in
+`backend/app/core/config.py`. Each spoken conversation is also capped at 10 minutes on both plans,
+which the table does not show. Nothing yet ends Basic's three free months.
+
 Anything premium does *not* do yet carries a **Soon** chip instead of a tick, and must keep it
 until it ships. A blank cell means no — it is left genuinely empty rather than crossed out, with
 the "not included" carried in a `.sr-only` span so the table still reads correctly aloud.
 
-$4.99/mo · $39/yr is announced but not sellable: there is no purchase flow anywhere in the product,
-so both plan buttons are inert `<span>`s rather than links. Same for the Play and App Store badges —
+Basic is announced as free for the first three months, then $4.99/mo; Premium as $9.99/mo. Neither
+is sellable: there is no purchase flow anywhere in the product, and nothing in the backend ends a
+three-month free period yet, so both plan buttons are inert `<span>`s rather than links. Same for the Play and App Store badges —
 neither listing exists, so they are spans that say "coming soon" instead of anchors that 404. Turn
 them into real links only when the listings are live.
 
