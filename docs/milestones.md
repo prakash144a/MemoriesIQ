@@ -31,9 +31,9 @@ sign-in email saying MemoriesIQ rather than MemoriesIQ)
 
 | | |
 |---|---|
-| API | `https://memoriesiq-api-lvrq3c6y5q-uc.a.run.app` — image `api:v18`, real mode, revision `memoriesiq-api-00001-kk6` (2026-12-08). Same code as `v17` (recall history, memory editing, two-surface sessions, the name-after-code sign-in) with every internal name, env var and resource renamed to MemoriesIQ. Recall history is **tested in mock mode only**: the Firestore `ArrayUnion`/`Increment` append and the projected list have not been exercised against the real database |
-| Web app | `https://app.memoriesiq.nativemindsai.com` — the Flutter web build on an Azure Static Web App, deployed by hand with the SWA CLI (see [`app/README.md`](../app/README.md)). Rebuilt for `api:v18` on 2026-12-08 |
-| Marketing site | `https://memoriesiq.nativemindsai.com` — Azure Static Web App, also deployed by hand (see [`site/README.md`](../site/README.md)). The privacy policy is at `/privacy.html` |
+| API | `https://memoriesiq-api-lvrq3c6y5q-uc.a.run.app` — image `api:v20`, real mode, revision `memoriesiq-api-00004-j9h` (2026-12-12): the Basic/Premium plan limits per signup-day cycle and `GET /usage` (both **tested in mock mode only** — the counters have not yet been exercised against the real Firestore). `v19` (2026-12-09) was `v18` with the reasoning model moved to `gemini-3.5-flash` on the `us` multi-region endpoint. `v18` was the same code as `v17` (recall history, memory editing, two-surface sessions, the name-after-code sign-in) with every internal name, env var and resource renamed to MemoriesIQ. Recall history is **tested in mock mode only**: the Firestore `ArrayUnion`/`Increment` append and the projected list have not been exercised against the real database |
+| Web app | `https://app.memoriesiq.nativemindsai.com` — the Flutter web build on an Azure Static Web App, deployed by hand with the SWA CLI (see [`app/README.md`](../app/README.md)). Rebuilt for `api:v20` on 2026-12-12 (Usage screen, plan allowances, Bricolage Grotesque, Home trimmed to recent moments) |
+| Marketing site | `https://memoriesiq.nativemindsai.com` — Azure Static Web App, also deployed by hand (see [`site/README.md`](../site/README.md)). The privacy policy is at `/privacy.html`. Redeployed 2026-12-12: Bricolage Grotesque, grid-glow bento hero, Basic $4.99 (3 months free) / Premium $9.99 pricing. The Terms page still says the app is free |
 | Admin console | `https://memoriesiq-console.web.app` — allowlisted Google sign-in, Firebase Hosting |
 | GCP / Firebase | project `memoriesiq-prod`, region `us-central1`. Firestore, Auth users and audio were copied in on 2026-12-08 with uids unchanged |
 | Android package | `com.memoriesiq.app` (registered in Firebase) |
@@ -410,11 +410,43 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
   transcription and enrichment; enrichment is a structured-extraction task that a flash-lite tier may
   serve at lower cost. Measure output quality before switching.
 
+**Per-user AI cost at the plan limits** (estimated 2026-12-11, before any of the work below). Worst
+case for one customer who uses every limit, against the limits first drafted for the pricing page
+(Basic 100 written / 30 voice / 100 recall-minutes a month; Premium 500 / 100 / 300): **Basic ≈ $4–11,
+Premium ≈ $20–52 a month**, against ≈ $4.24 / $8.49 kept from $4.99 / $9.99 after a ~15% store fee.
+The monthly limits were then reset the same day to Basic 50 written / 25 voice / 15 recall-minutes /
+50 text-recall turns, Premium 100 / 50 / 30 min / 150 turns, which puts the worst case at roughly
+Basic $3–4 and Premium $7–12.5 (a text-recall turn is ~$0.012, most of it default thinking). Rates assumed: `gemini-3.5-flash`
+$1.50 in / $9 out per 1M tokens (audio 25 tokens/s); Live native audio $3 in / $12 out per 1M audio
+tokens. Voice recall is the widest range because the Live API re-bills the whole conversation so far
+on every turn. The items below, roughly in order of impact, are what bring it down:
+
+- [ ] **Measure first: log token usage per call** — record `usage_metadata` (input, output, thinking,
+  and per-session Live totals) against the uid and the call type, so the estimate above can be
+  replaced by real numbers from a few maxed-out staging accounts before launch pricing is fixed.
+- [ ] **Turn thinking off or to minimal for the mechanical calls** — `GeminiService` never sets a
+  thinking config, so transcribe, enrich, title and answer all pay for default thinking as output
+  tokens (~$0.009 a call at ~1k tokens). Transcription and structured extraction do not need it;
+  ~$5/month off a maxed-out Premium user on its own.
+- [ ] **Cap each voice recall conversation, not just the month** — with "minutes per month" alone, one
+  long call grows its context to the 128k window and costs ~$1/min near the end, because every turn
+  re-bills the whole conversation. Keep a per-conversation limit (today `voice_session_max_seconds_*`,
+  ~10 min) beside the monthly allowance, and enable Live context-window compression / sliding window.
+- [ ] **Fair-use cap on insight refreshes** — `refresh=true` bypasses the insight cache, and a lifetime
+  insight for a heavy user is $0.50+, with no limit on any plan. (Typed Recall questions, ~$0.012
+  each, are now a plan limit — text-recall turns per month — see the near-term item.)
+- [ ] **Revisit typed-memory length on Premium** — 10,000-character typed memories make each written
+  memory up to ~$0.037 (non-English, with translation). Consider ~5,000, or charge length against the
+  monthly count.
+- [ ] **Re-check the plan limits once the above lands** — the lowered counts are a stopgap; with
+  thinking off, Flash-Lite for enrichment and no translation, the per-memory cost falls by more than
+  half and the counts can go back up.
+
 ---
 
-## Phase 5 — Sharing, ads & social posts (planned)
+## Phase 5 — Sharing, ads, social posts & app lock (planned)
 
-> **Backlog, not scheduled.** Three features to build later. None is designed yet; the notes under
+> **Backlog, not scheduled.** Four features to build later. None is designed yet; the notes under
 > each are the questions the design has to answer, not decisions.
 
 - [ ] **Share memories by short link** — a person picks one or more memories and gets a short link
@@ -459,10 +491,72 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
     billed per image, so this is a cost limit as much as a premium lever.
   - Safety: content filtering on the generated image and text, and the privacy policy has to say a
     memory's content is sent to an image model when this is used.
+- [ ] **App lock (Security menu)** — a lock the person can turn on or off, sitting **on top of** the
+  signed-in session: locking never signs anyone out, and unlocking never replaces Firebase sign-in.
+  A new **Security** menu holds the switch and its settings. Requirements:
+  - **On/off by the person**, off by default. Turning it on asks them to set an unlock code.
+  - **Locks after a configured number of minutes** (for example immediately, 1, 5, 15 or 30).
+  - **Unlock with a 6-digit app code, or with the phone's own unlock** — Face ID / fingerprint, or
+    the regular phone passcode (`local_auth` covers biometrics and the device-credential fallback on
+    Android and iOS).
+  - **Forgot the code → reset by an emailed one-time code**, reusing the existing sign-in OTP path
+    (`services/otp.py`, Azure Communication Services) to prove the person still owns the account's
+    email, after which they set a new app code.
+
+  To decide:
+  - What starts the clock: time since the app went to the background, time since the last touch, or
+    both. A cold start should always ask while the lock is on.
+  - Where the code lives. Per device, hashed in the Keychain / Keystore (`flutter_secure_storage`),
+    keeps it off the server; per account, hashed server-side, makes one code work on every device and
+    on the web. The email reset works either way, but the server must issue it, so a device cannot be
+    talked into a reset offline.
+  - Wrong-code limits: a growing delay after a few failures, then forcing the email reset or a full
+    sign-out after more, so a 6-digit code cannot be guessed by hand.
+  - Changing the code or the timeout, or turning the lock off, requires unlocking first (code or
+    biometric), so someone holding an unlocked phone cannot quietly remove it.
+  - Hide memory content in the app switcher while the lock is on (`FLAG_SECURE` on Android, a cover
+    view on iOS), or the last screen shows through the lock in the recents list.
+  - The web build has no Face ID or phone passcode: code only there, or no app lock on web at all.
+  - If the person removes their phone's biometrics or passcode while the lock relies on it, fall back
+    to the app code — which therefore has to exist whichever unlock they prefer.
+  - In-flight work when the app locks: an upload or a recording in progress should finish; a live
+    voice conversation should end.
 
 ---
 
 ## Cross-cutting / near-term cleanups
+
+- [~] **Enforce the plan limits the pricing page now advertises** (added 2026-12-11; enforced in
+  code and **deployed as `api:v20`** 2026-12-12; mock-tested only) — the API now meters and refuses all seven: written memories
+  (429 `written_quota`), voice memories, text-recall turns (429 `text_recall_quota`, counted only
+  once answered), and spoken recall minutes per month (`limit_reached` with `scope: "month"`; a call
+  gets the smaller of 10 minutes and what is left of the month, and its length is counted when it
+  closes). Allowances are per **billing cycle**, monthly from the day the account signed up
+  (`stats.cycle_start`; a 29th–31st signup resets on the last day of a shorter month) — existing
+  counters stored under the old calendar-month key read as a fresh cycle once this deploys.
+  `GET /usage` serves the cycle against each limit plus lifetime totals (backfilled once for older
+  accounts), shown on the app's new **Usage** screen (lifetime stat tiles, then cycle meters). Still open: nothing ends Basic's
+  three free months, and there is no billing. Originally: `site/index.html`
+  shows Basic ($4.99, first 3 months free) and Premium ($9.99): written memories 50 / 100 a month,
+  voice memories 25 / 50 a month, recordings 3 / 10 min, voice recall 15 / 30 min a month, text
+  recall 50 / 150 turns a month (a turn = one question and its answer), typed memories 2,000 / 10,000
+  characters, journals 3 / 20. The backend (`core/entitlements.py`, the `*_free` / `*_premium`
+  settings) still enforces 10 / 100 voice a month, 1 / 10 min recordings, 1,000 / 10,000 characters
+  and 2 / 20 journals, has **no** monthly cap on written memories or text-recall questions, and caps
+  each voice conversation's length rather than minutes per month. Three new meters are needed
+  (written memories, recall minutes and text-recall turns per month), and nothing yet ends the three
+  free months.
+
+- [x] **Every new recording failed after the move to `memoriesiq-prod`** (found 2026-12-09) — the app
+  showed "Processing failed" with no transcript. Vertex returned 404 for `gemini-2.5-flash`: Google
+  does not give the 2.5 family to projects created after it was superseded, and the new project gets
+  a 404 for every 2.5 model in every location. The 3.x models it can call are **not published in
+  `us-central1`**, only on the `us` multi-region and `global` endpoints. The reasoning slot is now
+  `gemini-3.5-flash`, called on the `us` multi-region (`aiplatform.us.rep.googleapis.com`) so
+  processing stays in the United States as the privacy policy says (`reasoning_location` in
+  `core/config.py`). The Live model and the embedder still work in `us-central1` and are unchanged.
+  **Deployed as `api:v19`** (revision `memoriesiq-api-00003-bds`, 2026-12-09); the two recordings
+  that had failed were redelivered by Pub/Sub and processed, leaving none in `failed`
 
 - [~] **Android and iOS release readiness** — see [`store-release.md`](./store-release.md). Done:
   HTTPS backend, application/bundle id `com.memoriesiq.app`, the icons for both platforms (all
@@ -536,8 +630,8 @@ Ordered by what unblocks the most. (1) gates (6); the rest are independent.
 | 3 — Scale & polish | 4 | 1 | 4 |
 | 3.5 — Operations & launch | 16 | 1 | 1 |
 | 4 — Cost optimization | 0 | 0 | 7 |
-| 5 — Sharing, ads & social | 0 | 0 | 3 |
-| Cross-cutting | 8 | 0 | 5 |
+| 5 — Sharing, ads, social & app lock | 0 | 0 | 4 |
+| Cross-cutting | 9 | 0 | 5 |
 
 ## Maintaining this doc
 
